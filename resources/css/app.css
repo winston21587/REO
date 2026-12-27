@@ -5,138 +5,1535 @@
 @source '../**/*.blade.php';
 @source '../**/*.js';
 
+/* ==========================================================================
+   WMSU REO (Research Ethics Office) Design System
+   Warm Alabaster Editorial Tonal Depth + Disciplined WMSU Crimson
+   ========================================================================== */
 @theme {
-    --font-sans: 'Inter', 'Instrument Sans', system-ui, sans-serif;
-    --font-heading: 'Montserrat', sans-serif;
+    /* Typography */
+    --font-sans: 'DM Sans', 'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --font-heading: 'Plus Jakarta Sans', 'DM Sans', ui-sans-serif, system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, 'Cascadia Code', 'Source Code Pro', Menlo, Consolas, monospace;
 
-    /* Brand Colors - Deep Crimson & Slate */
-    --color-brand-primary: #8B0000; /* WMSU Maroon */
-    --color-brand-secondary: #B22222;
+    /* Disciplined WMSU Crimson Authority Palette */
+    --color-crimson: #8B0000;
+    --color-crimson-hover: #6e0000;
+    --color-crimson-accent: #a61c1c;
+    --color-crimson-50: #fcf4f4;
+    --color-crimson-100: #f8e5e5;
+    --color-crimson-200: #f0caca;
+    --color-crimson-soft: #f7ebeb;
+
+    /* Legacy-compatible brand aliases */
+    --color-brand-primary: #8B0000;
+    --color-brand-primary-hover: #6e0000;
+    --color-brand-secondary: #a61c1c;
     --color-brand-dark: #1a0505;
-    --color-surface-50: #f8fafc;
-    --color-surface-100: #f1f5f9;
+
+    /* Obsidian Crimson Navigation & Institutional Footer Surfaces */
+    --color-obsidian: #1a0505;
+    --color-obsidian-hover: #2b0c0c;
+    --color-obsidian-active: #3d1111;
+    --color-obsidian-border: rgba(255, 255, 255, 0.09);
+    --color-obsidian-ink: #ffffff;
+    --color-obsidian-muted: #e8dfdf;
+    --color-obsidian-subtle: #cbbcbc;
+
+    /* Warm Alabaster Canvas & Tonal Editorial Surfaces */
+    --color-parchment: #f6f4f3;
+    --color-surface-canvas: #f6f4f3;
+    --color-surface-card: #ffffff;
     --color-surface-white: #ffffff;
+    --color-surface-muted: #f3f0ee;
+    --color-surface-subtle: #eae5e2;
+    --color-surface-50: #f8f6f5;
+    --color-surface-100: #efebe8;
 
-    /* Animations */
-    --animate-fade-in-up: fadeInUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-    --animate-scale-in: scaleIn 0.5s ease-out forwards;
+    /* Soft Hairline Dividers (Quiet, Never Stark Wireframes) */
+    --color-hairline: #e6e1de;
+    --color-hairline-strong: #d5ceca;
+    --color-hairline-subtle: #f0ecea;
+    --color-border-hairline: #e6e1de;
+    --color-border-subtle: #ece8e5;
 
-    @keyframes fadeInUp {
-        from { opacity: 0; transform: translateY(20px); }
-        to { opacity: 1; transform: translateY(0); }
+    /* Warm Ink Typography Hierarchy (WCAG AA >= 4.5:1 Calibrated on #ffffff & #f6f4f3) */
+    --color-ink: #1c1917;
+    --color-ink-secondary: #44403c;
+    --color-ink-muted: #57534e;
+    --color-ink-subtle: #68625d;
+
+    /* Semantic Status Colors (High-Contrast Text: >= 4.5:1 on white/alabaster) */
+    --color-status-triage: #b45309;
+    --color-status-assigned: #1d4ed8;
+    --color-status-review: #4338ca;
+    --color-status-approved: #047857;
+    --color-status-action: #be123c;
+    --color-status-neutral: #57534e;
+
+    /* Document Format Indicators */
+    --color-doc-pdf: #be123c;
+    --color-doc-word: #1d4ed8;
+    --color-doc-excel: #047857;
+    --color-doc-ppt: #b45309;
+
+    /* Tonal Ring Elevation Vocabulary (Replaces Hard 1px Wireframe Boxes) */
+    --shadow-tonal-surface: 0 1px 2px rgba(28, 25, 23, 0.04), 0 0 0 1px rgba(28, 25, 23, 0.05);
+    --shadow-tonal-hover: 0 6px 18px -6px rgba(28, 25, 23, 0.09), 0 0 0 1px rgba(28, 25, 23, 0.07);
+    --shadow-ledger-2xs: 0 1px 2px 0 rgba(28, 25, 23, 0.04);
+    --shadow-ledger-xs: 0 1px 2px 0 rgba(28, 25, 23, 0.05), 0 0 0 1px rgba(28, 25, 23, 0.05);
+    --shadow-ledger-sm: 0 2px 6px -1px rgba(28, 25, 23, 0.08), 0 0 0 1px rgba(28, 25, 23, 0.05);
+    --shadow-ledger-overlay: 0 24px 56px -16px rgba(26, 5, 5, 0.24), 0 0 0 1px rgba(28, 25, 23, 0.06);
+
+    /* Tactile Motion Curves (Calm Institutional Restraint: 160ms - 220ms) */
+    --ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);
+    --ease-ledger: cubic-bezier(0.22, 1, 0.36, 1);
+    --ease-snappy: cubic-bezier(0.22, 1.12, 0.36, 1);
+    --ease-smooth: cubic-bezier(0.65, 0, 0.35, 1);
+
+    --animate-ledger-fade: reoFadeIn 180ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    --animate-ledger-slide: reoSlideIn 210ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    --animate-page-enter: reoPageEnter 220ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+
+    @keyframes reoFadeIn {
+        from {
+            opacity: 0;
+        }
+        to {
+            opacity: 1;
+        }
     }
-    @keyframes scaleIn {
-        from { opacity: 0; transform: scale(0.95); }
-        to { opacity: 1; transform: scale(1); }
+
+    @keyframes reoSlideIn {
+        from {
+            opacity: 0;
+            transform: translate3d(14px, 0, 0);
+        }
+        to {
+            opacity: 1;
+            transform: translate3d(0, 0, 0);
+        }
+    }
+
+    @keyframes reoPageEnter {
+        from {
+            opacity: 0;
+        }
+        to {
+            opacity: 1;
+        }
     }
 }
 
-/* Custom Utilities for Glassmorphism */
-.glass {
-    background: rgba(255, 255, 255, 0.7);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    border: 1px solid rgba(255, 255, 255, 0.5);
-}
-
-.glass-dark {
-    background: rgba(0, 0, 0, 0.6);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-}
-
-/* Smooth Scrolling */
-html {
-    scroll-behavior: smooth;
-}
-
-/* Boneyard Skeleton Pulse & Shimmer Tokens */
-@keyframes boneyard-pulse {
-    0%, 100% {
-        background-color: #e2e8f0;
-        opacity: 0.95;
+/* ==========================================================================
+   Base Hygiene, APK Color-Scheme Lock & Accessibility Floor (UI_Always.md)
+   ========================================================================== */
+@layer base {
+    *,
+    *::before,
+    *::after {
+        box-sizing: border-box;
     }
-    50% {
-        background-color: #f1f5f9;
-        opacity: 0.6;
+
+    :root {
+        color-scheme: light;
+    }
+
+    html {
+        color-scheme: light;
+        scrollbar-gutter: stable;
+        scroll-behavior: smooth;
+        overflow-x: clip;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+        -webkit-tap-highlight-color: rgba(139, 0, 0, 0.08);
+        text-rendering: optimizeLegibility;
+        background-color: var(--color-parchment);
+        color: var(--color-ink);
+    }
+
+    body {
+        min-height: 100dvh;
+        overflow-x: clip;
+        background-color: var(--color-parchment);
+        color: var(--color-ink);
+        font-family: var(--font-sans);
+        line-height: 1.55;
+        caret-color: var(--color-crimson);
+    }
+
+    h1,
+    h2,
+    h3,
+    h4 {
+        font-family: var(--font-heading);
+        color: var(--color-ink);
+        letter-spacing: -0.02em;
+    }
+
+    ::selection {
+        background-color: var(--color-crimson-100);
+        color: var(--color-crimson-hover);
+    }
+
+    /* Prevent Alpine FOUC before hydration */
+    [x-cloak] {
+        display: none !important;
+    }
+
+    /* Consistent Pointer Affordance */
+    a[href],
+    button:not(:disabled),
+    summary,
+    label[for],
+    select:not(:disabled),
+    [role='button']:not([aria-disabled='true']) {
+        cursor: pointer;
+    }
+
+    button:disabled,
+    input:disabled,
+    select:disabled,
+    textarea:disabled,
+    [aria-disabled='true'] {
+        cursor: not-allowed;
+    }
+
+    /* High-Contrast Accessible Focus Ring */
+    :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+        outline: 2px solid var(--color-crimson);
+        outline-offset: 2px;
+    }
+
+    /* Prevent iOS Safari auto-zoom on form controls */
+    @media (max-width: 767px) {
+        input:not([type='checkbox']):not([type='radio']):not([type='range']),
+        select,
+        textarea {
+            font-size: 1rem;
+        }
+    }
+
+    /* Native Date & Time Picker Accent */
+    input[type='date'],
+    input[type='datetime-local'],
+    input[type='time'] {
+        accent-color: var(--color-crimson);
+        color-scheme: light;
+    }
+
+    input[type='date']::-webkit-calendar-picker-indicator,
+    input[type='datetime-local']::-webkit-calendar-picker-indicator,
+    input[type='time']::-webkit-calendar-picker-indicator {
+        cursor: pointer;
+        opacity: 0.72;
+        transition: opacity 160ms var(--ease-editorial), transform 160ms var(--ease-editorial);
+    }
+
+    input[type='date']::-webkit-calendar-picker-indicator:hover,
+    input[type='datetime-local']::-webkit-calendar-picker-indicator:hover,
+    input[type='time']::-webkit-calendar-picker-indicator:hover {
+        opacity: 1;
+        transform: scale(1.06);
+    }
+
+    /* Subtle Tonal Scrollbar */
+    ::-webkit-scrollbar {
+        width: 8px;
+        height: 8px;
+    }
+
+    ::-webkit-scrollbar-track {
+        background-color: var(--color-surface-muted);
+    }
+
+    ::-webkit-scrollbar-thumb {
+        background-color: var(--color-hairline-strong);
+        border-radius: 9999px;
+        border: 2px solid var(--color-surface-muted);
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+        background-color: var(--color-ink-subtle);
     }
 }
 
-.boneyard-bone {
-    animation: boneyard-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
-    pointer-events: none;
-    user-select: none;
-    will-change: opacity, background-color;
+/* ==========================================================================
+   WMSU REO Editorial Component Primitives (Zero Box-Slop, Zero Left Red Bars)
+   ========================================================================== */
+@layer components {
+    /* ---- Page Content Gentle Enter ---- */
+    .reo-page-enter {
+        animation: var(--animate-page-enter);
+    }
+
+    .reo-ease-out {
+        transition-timing-function: var(--ease-editorial);
+    }
+
+    /* ---- APK Safe-Area Utilities ---- */
+    .reo-safe-top {
+        padding-top: env(safe-area-inset-top, 0px);
+    }
+
+    .reo-safe-bottom {
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    .reo-safe-x {
+        padding-left: env(safe-area-inset-left, 0px);
+        padding-right: env(safe-area-inset-right, 0px);
+    }
+
+    /* ---- Unified Application Shell ---- */
+    .reo-shell {
+        display: flex;
+        min-height: 100dvh;
+        width: 100%;
+        background-color: var(--color-parchment);
+        color: var(--color-ink);
+    }
+
+    .reo-sidebar {
+        background-color: var(--color-obsidian);
+        color: var(--color-obsidian-muted);
+        border-right: 1px solid var(--color-obsidian-border);
+        transition: none;
+    }
+
+    html.reo-ready .reo-sidebar {
+        transition: transform 200ms var(--ease-editorial);
+    }
+
+    .reo-sidebar-scrim {
+        position: fixed;
+        inset: 0;
+        z-index: 40;
+        background-color: rgba(26, 5, 5, 0.44);
+        backdrop-filter: blur(4px);
+        -webkit-backdrop-filter: blur(4px);
+    }
+
+    .reo-nav-item {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        min-height: 44px;
+        padding: 0.625rem 0.875rem;
+        border-radius: 0.625rem;
+        font-size: 0.875rem;
+        font-weight: 500;
+        color: var(--color-obsidian-muted);
+        touch-action: manipulation;
+        transition:
+            background-color 170ms var(--ease-editorial),
+            color 170ms var(--ease-editorial),
+            transform 120ms var(--ease-editorial);
+    }
+
+    .reo-nav-item:hover {
+        background-color: var(--color-obsidian-hover);
+        color: #ffffff;
+    }
+
+    .reo-nav-item:active {
+        transform: scale(0.985);
+    }
+
+    .reo-nav-item-active {
+        background-color: var(--color-crimson);
+        color: #ffffff;
+        font-weight: 600;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 2px 8px rgba(0, 0, 0, 0.24);
+    }
+
+    .reo-nav-item-active:hover {
+        background-color: #9b0b0b;
+        color: #ffffff;
+    }
+
+    .reo-topbar {
+        position: sticky;
+        top: 0;
+        z-index: 30;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        min-height: 60px;
+        padding-top: env(safe-area-inset-top, 0px);
+        background-color: rgba(255, 255, 255, 0.94);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+        box-shadow: 0 1px 0 rgba(28, 25, 23, 0.06);
+        color: var(--color-ink);
+    }
+
+    /* ---- APK-Ready Mobile Bottom Navigation Bar ---- */
+    .reo-bottom-nav {
+        position: fixed;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        z-index: 30;
+        background-color: rgba(255, 255, 255, 0.96);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        box-shadow: 0 -1px 0 rgba(28, 25, 23, 0.07), 0 -10px 28px -14px rgba(28, 25, 23, 0.14);
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    .reo-bottom-nav-item {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 0.1875rem;
+        min-height: 56px;
+        padding: 0.375rem 0.25rem;
+        color: var(--color-ink-muted);
+        font-size: 0.6875rem;
+        font-weight: 500;
+        line-height: 1.15;
+        text-decoration: none;
+        touch-action: manipulation;
+        transition:
+            color 160ms var(--ease-editorial),
+            transform 100ms var(--ease-editorial);
+    }
+
+    .reo-bottom-nav-item:active {
+        transform: scale(0.95);
+    }
+
+    .reo-bottom-nav-pill {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 2.75rem;
+        height: 1.75rem;
+        border-radius: 9999px;
+        transition:
+            background-color 170ms var(--ease-editorial),
+            color 170ms var(--ease-editorial);
+    }
+
+    .reo-bottom-nav-item-active {
+        color: var(--color-crimson);
+        font-weight: 700;
+    }
+
+    .reo-bottom-nav-item-active .reo-bottom-nav-pill {
+        background-color: var(--color-crimson-100);
+        color: var(--color-crimson);
+    }
+
+    /* ---- Quiet Editorial Tonal Surfaces (Replaces Hard Wireframe Boxes) ---- */
+    .reo-card {
+        background-color: var(--color-surface-card);
+        border: 0;
+        border-radius: 0.875rem;
+        box-shadow: var(--shadow-tonal-surface);
+        color: var(--color-ink);
+        min-width: 0;
+    }
+
+    .reo-card-interactive {
+        transition:
+            box-shadow 180ms var(--ease-editorial),
+            transform 180ms var(--ease-editorial);
+    }
+
+    .reo-card-interactive:hover {
+        box-shadow: var(--shadow-tonal-hover);
+        transform: translate3d(0, -1px, 0);
+    }
+
+    .reo-card-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 1rem 1.25rem;
+        border-bottom: 1px solid rgba(28, 25, 23, 0.05);
+    }
+
+    .reo-card-body {
+        padding: 1.25rem;
+    }
+
+    .reo-card-footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        padding: 0.875rem 1.25rem;
+        background-color: var(--color-surface-50);
+        border-top: 1px solid rgba(28, 25, 23, 0.05);
+        border-bottom-left-radius: 0.875rem;
+        border-bottom-right-radius: 0.875rem;
+    }
+
+    /* ---- Borderless Tonal Sub-Surfaces & Quiet Callouts (ZERO Box Outlines, ZERO Left Red Bars) ---- */
+    .reo-panel-muted {
+        background-color: var(--color-surface-muted);
+        border: 0;
+        border-radius: 0.625rem;
+        padding: 1rem;
+        color: var(--color-ink);
+        min-width: 0;
+    }
+
+    .reo-callout {
+        border: 0;
+        border-radius: 0.75rem;
+        padding: 0.875rem 1rem;
+        color: var(--color-ink);
+        min-width: 0;
+    }
+
+    .reo-callout-neutral {
+        background-color: var(--color-surface-muted);
+        color: var(--color-ink);
+    }
+
+    .reo-callout-crimson {
+        background-color: var(--color-crimson-50);
+        color: var(--color-ink);
+    }
+
+    .reo-callout-amber {
+        background-color: #fef8ec;
+        color: var(--color-ink);
+    }
+
+    .reo-callout-emerald {
+        background-color: #edf7f2;
+        color: var(--color-ink);
+    }
+
+    .reo-callout-rose {
+        background-color: #fef1f3;
+        color: var(--color-ink);
+    }
+
+    /* ---- Borderless Segmented Control ---- */
+    .reo-segmented {
+        display: grid;
+        gap: 0.25rem;
+        padding: 0.25rem;
+        border-radius: 0.625rem;
+        background-color: var(--color-surface-muted);
+    }
+
+    .reo-segmented-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.375rem;
+        min-height: 44px;
+        padding: 0.5rem 0.75rem;
+        border-radius: 0.4375rem;
+        font-size: 0.875rem;
+        font-weight: 600;
+        color: var(--color-ink-muted);
+        background-color: transparent;
+        touch-action: manipulation;
+        transition:
+            background-color 170ms var(--ease-editorial),
+            color 170ms var(--ease-editorial),
+            box-shadow 170ms var(--ease-editorial),
+            transform 100ms var(--ease-editorial);
+    }
+
+    .reo-segmented-btn:hover {
+        color: var(--color-ink);
+    }
+
+    .reo-segmented-btn:active {
+        transform: scale(0.985);
+    }
+
+    .reo-segmented-btn-active {
+        background-color: var(--color-surface-card);
+        color: var(--color-crimson);
+        box-shadow: 0 1px 2px rgba(28, 25, 23, 0.07), 0 0 0 1px rgba(28, 25, 23, 0.04);
+    }
+
+    /* ---- Tabular KPI Summary Strip ---- */
+    .reo-kpi-strip {
+        display: grid;
+        background-color: var(--color-surface-card);
+        border: 0;
+        border-radius: 0.875rem;
+        box-shadow: var(--shadow-tonal-surface);
+        overflow: hidden;
+    }
+
+    .reo-kpi-cell {
+        padding: 1rem 1.25rem;
+        min-width: 0;
+    }
+
+    .reo-kpi-value {
+        font-family: var(--font-heading);
+        font-variant-numeric: tabular-nums;
+        font-weight: 700;
+        color: var(--color-ink);
+        line-height: 1.2;
+    }
+
+    .reo-kpi-label {
+        font-size: 0.75rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--color-ink-muted);
+    }
+
+    /* ---- Quiet Operational Ledger Table ---- */
+    .reo-ledger-wrap {
+        width: 100%;
+        background-color: var(--color-surface-card);
+        border: 0;
+        border-radius: 0.875rem;
+        box-shadow: var(--shadow-tonal-surface);
+        overflow: hidden;
+    }
+
+    .reo-ledger-scroll {
+        width: 100%;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .reo-ledger-table {
+        width: 100%;
+        border-collapse: collapse;
+        text-align: left;
+    }
+
+    .reo-ledger-table thead {
+        background-color: var(--color-surface-50);
+        border-bottom: 1px solid rgba(28, 25, 23, 0.06);
+    }
+
+    .reo-ledger-th {
+        padding: 0.75rem 1rem;
+        font-size: 0.6875rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--color-ink-muted);
+        white-space: nowrap;
+    }
+
+    .reo-ledger-row {
+        border-bottom: 1px solid rgba(28, 25, 23, 0.05);
+        transition: background-color 160ms var(--ease-editorial);
+    }
+
+    .reo-ledger-row:last-child {
+        border-bottom: 0;
+    }
+
+    .reo-ledger-row:hover {
+        background-color: #faf7f6;
+    }
+
+    .reo-ledger-td {
+        padding: 0.75rem 1rem;
+        font-size: 0.875rem;
+        color: var(--color-ink);
+        vertical-align: middle;
+    }
+
+    .reo-ledger-mobile-card {
+        padding: 1rem;
+        border-bottom: 1px solid rgba(28, 25, 23, 0.06);
+        background-color: var(--color-surface-card);
+        color: var(--color-ink);
+        transition: background-color 160ms var(--ease-editorial);
+    }
+
+    .reo-ledger-mobile-card:last-child {
+        border-bottom: 0;
+    }
+
+    .reo-interactive-row {
+        transition:
+            background-color 160ms var(--ease-editorial),
+            transform 120ms var(--ease-editorial);
+    }
+
+    .reo-interactive-row:hover {
+        background-color: var(--color-surface-50);
+    }
+
+    /* ---- Tabular Numerals & Protocol Codes ---- */
+    .reo-tabular {
+        font-variant-numeric: tabular-nums;
+    }
+
+    .reo-code {
+        display: inline-flex;
+        align-items: center;
+        padding: 0.1875rem 0.5rem;
+        border-radius: 0.375rem;
+        background-color: var(--color-surface-muted);
+        border: 0;
+        font-family: var(--font-mono);
+        font-size: 0.75rem;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        letter-spacing: -0.01em;
+        color: var(--color-ink);
+        white-space: nowrap;
+    }
+
+    /* ---- Flat Semantic Status Typography ---- */
+    .reo-status {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25rem;
+        font-size: 0.75rem;
+        font-weight: 700;
+        line-height: 1.25;
+        text-transform: uppercase;
+        letter-spacing: 0.055em;
+        white-space: nowrap;
+        background-color: transparent;
+        border: 0;
+        padding: 0;
+    }
+
+    .reo-status-triage {
+        color: var(--color-status-triage);
+    }
+
+    .reo-status-assigned {
+        color: var(--color-status-assigned);
+    }
+
+    .reo-status-review {
+        color: var(--color-status-review);
+    }
+
+    .reo-status-approved {
+        color: var(--color-status-approved);
+    }
+
+    .reo-status-action {
+        color: var(--color-status-action);
+    }
+
+    .reo-status-neutral {
+        color: var(--color-status-neutral);
+    }
+
+    /* ---- Document Format Tags (Quiet Tonal Pastels, Zero Harsh Borders) ---- */
+    .reo-doc-badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0.1875rem 0.5rem;
+        border-radius: 0.375rem;
+        border: 0;
+        font-size: 0.6875rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        line-height: 1.25;
+        white-space: nowrap;
+    }
+
+    .reo-doc-pdf {
+        background-color: #fdecee;
+        color: #9f1239;
+    }
+
+    .reo-doc-word {
+        background-color: #eaf2ff;
+        color: #1e40af;
+    }
+
+    .reo-doc-excel {
+        background-color: #e8f7ef;
+        color: #065f46;
+    }
+
+    .reo-doc-ppt {
+        background-color: #fef3dc;
+        color: #92400e;
+    }
+
+    .reo-doc-img {
+        background-color: var(--color-surface-muted);
+        color: var(--color-ink-secondary);
+    }
+
+    .reo-doc-item {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.75rem;
+        width: 100%;
+        min-height: 44px;
+        padding: 0.75rem 0.875rem;
+        border-radius: 0.625rem;
+        text-align: left;
+        background-color: transparent;
+        color: var(--color-ink);
+        touch-action: manipulation;
+        transition:
+            background-color 160ms var(--ease-editorial),
+            transform 100ms var(--ease-editorial);
+    }
+
+    .reo-doc-item:hover {
+        background-color: var(--color-surface-50);
+    }
+
+    .reo-doc-item:active {
+        transform: scale(0.99);
+    }
+
+    .reo-doc-item-active {
+        background-color: var(--color-crimson-50);
+        box-shadow: inset 0 0 0 1px rgba(139, 0, 0, 0.14);
+    }
+
+    /* ---- 8-State Tactile Buttons (44px Touch Floor, 8px Differentiated Radius) ---- */
+    .reo-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        min-height: 44px;
+        padding: 0.5625rem 1.0625rem;
+        border-radius: 0.5rem;
+        border: 1px solid transparent;
+        font-family: var(--font-sans);
+        font-size: 0.875rem;
+        font-weight: 600;
+        line-height: 1.25;
+        white-space: nowrap;
+        user-select: none;
+        touch-action: manipulation;
+        transition:
+            background-color 170ms var(--ease-editorial),
+            border-color 170ms var(--ease-editorial),
+            color 170ms var(--ease-editorial),
+            box-shadow 170ms var(--ease-editorial),
+            transform 120ms var(--ease-editorial),
+            opacity 160ms var(--ease-editorial);
+    }
+
+    @media (min-width: 640px) {
+        .reo-btn {
+            min-height: 40px;
+        }
+    }
+
+    .reo-btn:active:not(:disabled) {
+        transform: scale(0.985);
+    }
+
+    .reo-btn:disabled,
+    .reo-btn[aria-disabled='true'] {
+        opacity: 0.55;
+        pointer-events: none;
+    }
+
+    .reo-btn-sm {
+        min-height: 44px;
+        padding: 0.4375rem 0.8125rem;
+        font-size: 0.8125rem;
+    }
+
+    @media (min-width: 640px) {
+        .reo-btn-sm {
+            min-height: 36px;
+        }
+    }
+
+    .reo-btn-icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 44px;
+        min-height: 44px;
+        padding: 0.5rem;
+        border-radius: 0.5rem;
+        color: var(--color-ink-secondary);
+        touch-action: manipulation;
+        transition:
+            background-color 160ms var(--ease-editorial),
+            color 160ms var(--ease-editorial),
+            transform 100ms var(--ease-editorial);
+    }
+
+    @media (min-width: 640px) {
+        .reo-btn-icon {
+            min-width: 40px;
+            min-height: 40px;
+        }
+    }
+
+    .reo-btn-icon:hover:not(:disabled) {
+        background-color: var(--color-surface-muted);
+        color: var(--color-crimson);
+    }
+
+    .reo-btn-icon:active:not(:disabled) {
+        transform: scale(0.96);
+    }
+
+    .reo-btn-primary {
+        background-color: var(--color-crimson);
+        border-color: var(--color-crimson);
+        color: #ffffff;
+        box-shadow: 0 1px 2px rgba(139, 0, 0, 0.22);
+    }
+
+    .reo-btn-primary:hover:not(:disabled) {
+        background-color: var(--color-crimson-hover);
+        border-color: var(--color-crimson-hover);
+        box-shadow: 0 6px 14px -6px rgba(139, 0, 0, 0.4);
+        transform: translate3d(0, -1px, 0);
+    }
+
+    .reo-btn-primary:active:not(:disabled) {
+        transform: scale(0.985);
+        box-shadow: 0 1px 2px rgba(139, 0, 0, 0.2);
+    }
+
+    .reo-btn-secondary {
+        background-color: var(--color-surface-card);
+        border-color: transparent;
+        color: var(--color-ink);
+        box-shadow: 0 1px 2px rgba(28, 25, 23, 0.05), 0 0 0 1px rgba(28, 25, 23, 0.1);
+    }
+
+    .reo-btn-secondary:hover:not(:disabled) {
+        background-color: var(--color-surface-50);
+        box-shadow: 0 2px 6px -2px rgba(28, 25, 23, 0.09), 0 0 0 1px rgba(28, 25, 23, 0.14);
+    }
+
+    .reo-btn-ghost {
+        background-color: transparent;
+        border-color: transparent;
+        color: var(--color-ink-secondary);
+    }
+
+    .reo-btn-ghost:hover:not(:disabled) {
+        background-color: var(--color-surface-muted);
+        color: var(--color-ink);
+    }
+
+    .reo-btn-danger {
+        background-color: var(--color-status-action);
+        border-color: var(--color-status-action);
+        color: #ffffff;
+    }
+
+    .reo-btn-danger:hover:not(:disabled) {
+        background-color: #9f1239;
+        border-color: #9f1239;
+        transform: translate3d(0, -1px, 0);
+    }
+
+    .reo-btn-success {
+        background-color: var(--color-status-approved);
+        border-color: var(--color-status-approved);
+        color: #ffffff;
+    }
+
+    .reo-btn-success:hover:not(:disabled) {
+        background-color: #065f46;
+        border-color: #065f46;
+        transform: translate3d(0, -1px, 0);
+    }
+
+    /* ---- 8-State Form Controls (Explicit High-Contrast Ink & Surface) ---- */
+    .reo-label {
+        display: block;
+        margin-bottom: 0.375rem;
+        font-size: 0.75rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.045em;
+        color: var(--color-ink-secondary);
+    }
+
+    .reo-input,
+    .reo-select,
+    .reo-textarea {
+        display: block;
+        width: 100%;
+        min-height: 44px;
+        padding: 0.625rem 0.875rem;
+        border-radius: 0.5rem;
+        border: 1px solid rgba(28, 25, 23, 0.14);
+        background-color: var(--color-surface-card);
+        color: var(--color-ink);
+        font-family: var(--font-sans);
+        font-size: 1rem;
+        line-height: 1.45;
+        transition:
+            border-color 160ms var(--ease-editorial),
+            box-shadow 160ms var(--ease-editorial),
+            background-color 160ms var(--ease-editorial);
+    }
+
+    @media (min-width: 768px) {
+        .reo-input,
+        .reo-select,
+        .reo-textarea {
+            font-size: 0.875rem;
+        }
+    }
+
+    .reo-select {
+        padding-right: 2.25rem;
+        text-overflow: ellipsis;
+    }
+
+    .reo-textarea {
+        min-height: 96px;
+        resize: vertical;
+    }
+
+    .reo-input::placeholder,
+    .reo-textarea::placeholder {
+        color: var(--color-ink-subtle);
+        opacity: 1;
+    }
+
+    .reo-input:hover:not(:disabled),
+    .reo-select:hover:not(:disabled),
+    .reo-textarea:hover:not(:disabled) {
+        border-color: rgba(28, 25, 23, 0.24);
+    }
+
+    .reo-input:focus-visible,
+    .reo-select:focus-visible,
+    .reo-textarea:focus-visible {
+        outline: none;
+        border-color: var(--color-crimson);
+        box-shadow: 0 0 0 3px rgba(139, 0, 0, 0.12);
+    }
+
+    .reo-input:disabled,
+    .reo-select:disabled,
+    .reo-textarea:disabled {
+        background-color: var(--color-surface-muted);
+        color: var(--color-ink-muted);
+        border-color: transparent;
+        opacity: 0.9;
+    }
+
+    .reo-input-error,
+    .reo-input[aria-invalid='true'],
+    .reo-select[aria-invalid='true'],
+    .reo-textarea[aria-invalid='true'] {
+        border-color: var(--color-status-action);
+    }
+
+    .reo-input-error:focus-visible,
+    .reo-input[aria-invalid='true']:focus-visible,
+    .reo-select[aria-invalid='true']:focus-visible,
+    .reo-textarea[aria-invalid='true']:focus-visible {
+        box-shadow: 0 0 0 3px rgba(190, 18, 60, 0.14);
+    }
+
+    .reo-input-success {
+        border-color: var(--color-status-approved);
+    }
+
+    .reo-help-text {
+        margin-top: 0.375rem;
+        font-size: 0.75rem;
+        color: var(--color-ink-muted);
+    }
+
+    .reo-error-text {
+        margin-top: 0.375rem;
+        font-size: 0.75rem;
+        font-weight: 600;
+        color: var(--color-status-action);
+    }
+
+    /* ---- Tabbed Ledger Stage Navigation ---- */
+    .reo-tabs {
+        display: flex;
+        align-items: center;
+        gap: 0.25rem;
+        border-bottom: 1px solid rgba(28, 25, 23, 0.08);
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .reo-tab {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        min-height: 44px;
+        padding: 0.625rem 0.9375rem;
+        border-bottom: 2px solid transparent;
+        font-size: 0.875rem;
+        font-weight: 600;
+        color: var(--color-ink-muted);
+        white-space: nowrap;
+        touch-action: manipulation;
+        transition:
+            color 160ms var(--ease-editorial),
+            border-color 160ms var(--ease-editorial),
+            background-color 160ms var(--ease-editorial);
+    }
+
+    .reo-tab:hover {
+        color: var(--color-ink);
+    }
+
+    .reo-tab-active {
+        color: var(--color-crimson);
+        border-bottom-color: var(--color-crimson);
+    }
+
+    /* ---- Offline-Resilient Dropzone & GPU Progress Bar ---- */
+    .reo-dropzone {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        min-height: 112px;
+        padding: 1.25rem;
+        border-radius: 0.75rem;
+        border: 1.5px dashed rgba(28, 25, 23, 0.18);
+        background-color: var(--color-surface-muted);
+        color: var(--color-ink);
+        text-align: center;
+        transition:
+            border-color 180ms var(--ease-editorial),
+            background-color 180ms var(--ease-editorial),
+            transform 160ms var(--ease-editorial);
+    }
+
+    .reo-dropzone:hover {
+        border-color: var(--color-crimson);
+        background-color: var(--color-crimson-50);
+    }
+
+    .reo-dropzone-active {
+        border-color: var(--color-crimson);
+        border-style: solid;
+        background-color: var(--color-crimson-50);
+        transform: scale(0.995);
+    }
+
+    .reo-progress-track {
+        position: relative;
+        height: 6px;
+        width: 100%;
+        overflow: hidden;
+        border-radius: 9999px;
+        background-color: var(--color-surface-subtle);
+    }
+
+    .reo-progress-fill {
+        height: 100%;
+        width: 100%;
+        border-radius: 9999px;
+        background-color: var(--color-crimson);
+        transform: scaleX(var(--progress, 0));
+        transform-origin: left center;
+        transition: transform 200ms var(--ease-editorial);
+    }
+
+    .reo-progress-fill-success {
+        background-color: var(--color-status-approved);
+    }
+
+    .reo-progress-fill-warning {
+        background-color: var(--color-status-triage);
+    }
+
+    .reo-progress-fill-danger {
+        background-color: var(--color-status-action);
+    }
+
+    /* ---- Frosted Scrim, Slide-Over Drawers, Modals & Toasts ---- */
+    .reo-scrim {
+        position: fixed;
+        inset: 0;
+        z-index: 50;
+        background-color: rgba(26, 5, 5, 0.44);
+        backdrop-filter: blur(4px);
+        -webkit-backdrop-filter: blur(4px);
+    }
+
+    .reo-drawer {
+        position: fixed;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 50;
+        display: flex;
+        flex-direction: column;
+        width: 100vw;
+        max-width: 30rem;
+        background-color: var(--color-surface-card);
+        color: var(--color-ink);
+        border: 0;
+        box-shadow: -16px 0 48px -16px rgba(26, 5, 5, 0.24), 0 0 0 1px rgba(28, 25, 23, 0.05);
+        padding-top: env(safe-area-inset-top, 0px);
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    .reo-drawer-wide {
+        max-width: 48rem;
+    }
+
+    .reo-modal-backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 75;
+        background-color: rgba(26, 5, 5, 0.48);
+        backdrop-filter: blur(4px);
+        -webkit-backdrop-filter: blur(4px);
+    }
+
+    .reo-modal {
+        position: relative;
+        z-index: 80;
+        width: 100%;
+        max-width: 30rem;
+        background-color: var(--color-surface-card);
+        color: var(--color-ink);
+        border: 0;
+        border-radius: 1rem;
+        box-shadow: var(--shadow-ledger-overlay);
+    }
+
+    .reo-toast-stack {
+        position: fixed;
+        right: 1rem;
+        bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px));
+        z-index: 90;
+        display: flex;
+        flex-direction: column;
+        gap: 0.625rem;
+        width: min(24rem, calc(100vw - 2rem));
+        pointer-events: none;
+    }
+
+    /* ---- Bundled Document Viewer Engine (PDF.js + DOCX + Image Canvas) ---- */
+    .reo-doc-stage {
+        position: relative;
+        flex: 1 1 0%;
+        min-height: 0;
+        overflow: auto;
+        overscroll-behavior: contain;
+        -webkit-overflow-scrolling: touch;
+        background-color: #ece8e5;
+    }
+
+    .reo-pdf-pages {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.875rem;
+        width: 100%;
+        padding: 0.75rem;
+        min-height: 100%;
+    }
+
+    @media (min-width: 640px) {
+        .reo-pdf-pages {
+            gap: 1rem;
+            padding: 1rem;
+        }
+    }
+
+    .reo-pdf-page-card {
+        position: relative;
+        margin-inline: auto;
+        background-color: #ffffff;
+        border-radius: 0.25rem;
+        box-shadow: 0 2px 10px -2px rgba(28, 25, 23, 0.14), 0 0 0 1px rgba(28, 25, 23, 0.06);
+        overflow: hidden;
+        flex-shrink: 0;
+    }
+
+    .reo-pdf-pages.reo-pdf-fit-width .reo-pdf-page-card {
+        max-width: 100%;
+    }
+
+    .reo-pdf-page-card canvas {
+        display: block;
+        margin-inline: auto;
+        background-color: #ffffff;
+    }
+
+    .reo-pdf-pages.reo-pdf-fit-width .reo-pdf-page-card canvas {
+        max-width: 100%;
+    }
+
+    .reo-pdf-page-pill {
+        position: absolute;
+        right: 0.5rem;
+        bottom: 0.5rem;
+        padding: 0.125rem 0.4375rem;
+        border-radius: 0.25rem;
+        background-color: rgba(26, 5, 5, 0.72);
+        color: #ffffff;
+        font-family: var(--font-mono);
+        font-size: 0.6875rem;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        pointer-events: none;
+    }
+
+    .reo-docx-host {
+        width: 100%;
+        min-height: 100%;
+    }
+
+    .reo-docx-host .docx-wrapper {
+        background-color: transparent !important;
+        padding: 0.75rem !important;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 1rem;
+    }
+
+    .reo-docx-host .docx-wrapper > section.docx {
+        background-color: #ffffff !important;
+        color: #1c1917;
+        box-shadow: 0 2px 10px -2px rgba(28, 25, 23, 0.14), 0 0 0 1px rgba(28, 25, 23, 0.06) !important;
+        border-radius: 0.25rem;
+        margin-bottom: 0 !important;
+        max-width: 100%;
+        overflow-x: auto;
+    }
+
+    .reo-docx-host .docx-wrapper > section.docx img,
+    .reo-docx-host .docx-wrapper > section.docx table {
+        max-width: 100%;
+        height: auto;
+    }
+
+    @media (max-width: 639px) {
+        .reo-docx-host .docx-wrapper {
+            padding: 0.5rem !important;
+        }
+
+        .reo-docx-host .docx-wrapper > section.docx {
+            width: 100% !important;
+            min-height: auto !important;
+            padding: 1.25rem 1rem !important;
+        }
+    }
+
+    @media (min-width: 1024px) {
+        .reo-toast-stack {
+            right: 1.25rem;
+            bottom: 1.25rem;
+        }
+    }
+
+    .reo-toast {
+        pointer-events: auto;
+        display: flex;
+        align-items: flex-start;
+        gap: 0.75rem;
+        padding: 0.875rem 1rem;
+        border-radius: 0.75rem;
+        background-color: var(--color-surface-card);
+        color: var(--color-ink);
+        border: 0;
+        box-shadow: 0 14px 36px -10px rgba(26, 5, 5, 0.22), 0 0 0 1px rgba(28, 25, 23, 0.06);
+    }
+
+    /* ---- Loading Spinner (Composite-Only Rotation) ---- */
+    .reo-spinner {
+        display: inline-block;
+        width: 1rem;
+        height: 1rem;
+        border-radius: 9999px;
+        border: 2px solid currentColor;
+        border-right-color: transparent;
+        animation: reoSpin 650ms linear infinite;
+    }
+
+    @keyframes reoSpin {
+        to {
+            transform: rotate(360deg);
+        }
+    }
+
+    /* ---- Utility Helpers ---- */
+    .reo-touch-target {
+        min-width: 44px;
+        min-height: 44px;
+        touch-action: manipulation;
+    }
+
+    .no-scrollbar {
+        -ms-overflow-style: none;
+        scrollbar-width: none;
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+        display: none;
+        width: 0;
+        height: 0;
+    }
 }
 
-.boneyard-container {
-    pointer-events: none;
-    user-select: none;
-    transition: opacity 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+/* ==========================================================================
+   Fullscreen Viewer Scrollbar Gutter Lock & Stacking Context Escape (Unlayered)
+   ========================================================================== */
+html.reo-viewer-lock {
+    scrollbar-gutter: auto !important;
+    overflow: hidden !important;
 }
 
-/* Triage & Modal Action Button State Themes */
-.btn-triage-return {
-    background-color: #8B0000 !important;
-    background-image: linear-gradient(to right, #8B0000, #a30000) !important;
-    color: #ffffff !important;
-}
-.btn-triage-return:hover {
-    background-color: #700000 !important;
-    background-image: linear-gradient(to right, #700000, #8B0000) !important;
+html.reo-viewer-lock .reo-page-enter {
+    animation: none !important;
+    transform: none !important;
+    filter: none !important;
+    will-change: auto !important;
 }
 
-.btn-triage-accept {
-    background-color: #047857 !important;
-    background-image: linear-gradient(to right, #047857, #065f46) !important;
-    color: #ffffff !important;
-}
-.btn-triage-accept:hover {
-    background-color: #065f46 !important;
-    background-image: linear-gradient(to right, #065f46, #064e3b) !important;
+/* Elevate any sticky/positioned workspace wrapper above topbar (z-30) & sidebar (z-40) while fullscreen is open */
+main *:has(.reo-viewer-fullscreen) {
+    z-index: 70 !important;
+    transform: none !important;
+    filter: none !important;
 }
 
-/* Issue & Seal Clearance Button */
-.btn-seal-issue {
-    background-color: #8B0000 !important;
-    background-image: linear-gradient(135deg, #8B0000 0%, #a51d1d 100%) !important;
-    color: #ffffff !important;
-}
-.btn-seal-issue:hover {
-    background-color: #700000 !important;
-    background-image: linear-gradient(135deg, #700000 0%, #8B0000 100%) !important;
-}
-
-/* Scrollable without visible scrollbar utility */
-.no-scrollbar {
-    -ms-overflow-style: none !important;
-    scrollbar-width: none !important;
-}
-.no-scrollbar::-webkit-scrollbar {
-    display: none !important;
-    width: 0 !important;
-    height: 0 !important;
+.reo-viewer-fullscreen {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100vw !important;
+    max-width: 100vw !important;
+    height: 100dvh !important;
+    min-height: 100dvh !important;
+    max-height: 100dvh !important;
+    z-index: 70 !important;
+    background-color: #faf8f7 !important;
+    border-radius: 0 !important;
+    margin: 0 !important;
+    box-shadow: none !important;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
-/* Universal Native Calendar & Date/Time Picker System */
-input[type="date"],
-input[type="datetime-local"],
-input[type="time"] {
-    accent-color: #8B0000 !important;
-    color-scheme: light;
+/* ==========================================================================
+   Sidebar Width & Desktop Collapse Override (Unlayered — Beats Tailwind v4 Utilities)
+   ========================================================================== */
+.reo-sidebar {
+    width: 16rem;
+    flex-shrink: 0;
 }
 
-input[type="date"]::-webkit-calendar-picker-indicator,
-input[type="datetime-local"]::-webkit-calendar-picker-indicator,
-input[type="time"]::-webkit-calendar-picker-indicator {
-    cursor: pointer;
-    opacity: 0.7;
-    transition: opacity 0.2s ease, transform 0.15s ease;
+@media (min-width: 1024px) {
+    .reo-sidebar {
+        width: 16rem;
+        min-width: 16rem;
+        max-width: 16rem;
+        flex-shrink: 0;
+        overflow-x: hidden;
+    }
+
+    html.reo-ready .reo-sidebar {
+        transition:
+            width 180ms var(--ease-editorial),
+            min-width 180ms var(--ease-editorial),
+            max-width 180ms var(--ease-editorial);
+    }
+
+    html.reo-sidebar-is-collapsed .reo-sidebar {
+        width: 4.5rem !important;
+        min-width: 4.5rem !important;
+        max-width: 4.5rem !important;
+    }
+
+    html.reo-sidebar-is-collapsed .reo-sidebar-label {
+        display: none !important;
+    }
+
+    html.reo-sidebar-is-collapsed .reo-sidebar-brand {
+        justify-content: center;
+        padding-left: 0;
+        padding-right: 0;
+    }
+
+    html.reo-sidebar-is-collapsed .reo-sidebar-brand > a {
+        justify-content: center;
+        gap: 0;
+    }
+
+    html.reo-sidebar-is-collapsed .reo-sidebar-nav {
+        padding-left: 0.5rem;
+        padding-right: 0.5rem;
+    }
+
+    html.reo-sidebar-is-collapsed .reo-nav-item {
+        justify-content: center;
+        padding-left: 0.5rem;
+        padding-right: 0.5rem;
+        gap: 0;
+    }
+
+    html.reo-sidebar-is-collapsed .reo-nav-badge {
+        position: absolute;
+        top: 0.25rem;
+        right: 0.25rem;
+        min-width: 1rem;
+        height: 1rem;
+        padding-left: 0.25rem;
+        padding-right: 0.25rem;
+        font-size: 0.625rem;
+        line-height: 1;
+    }
+
+    html.reo-sidebar-is-collapsed .reo-sidebar-footer {
+        padding-left: 0.5rem;
+        padding-right: 0.5rem;
+    }
+
+    html.reo-sidebar-is-collapsed .reo-sidebar-user {
+        justify-content: center;
+        padding-left: 0;
+        padding-right: 0;
+        gap: 0;
+    }
+
+    html.reo-sidebar-is-collapsed .reo-sidebar-footer-btn {
+        justify-content: center;
+        padding-left: 0.5rem;
+        padding-right: 0.5rem;
+        gap: 0;
+    }
+
+    html.reo-sidebar-is-collapsed .reo-sidebar-collapse-icon {
+        transform: rotate(180deg);
+    }
 }
 
-input[type="date"]::-webkit-calendar-picker-indicator:hover,
-input[type="datetime-local"]::-webkit-calendar-picker-indicator:hover,
-input[type="time"]::-webkit-calendar-picker-indicator:hover {
-    opacity: 1;
-    transform: scale(1.1);
+/* ==========================================================================
+   Accessibility: Reduced Motion Protocol (MOTION.md Section 6)
+   ========================================================================== */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
 }

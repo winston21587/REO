@@ -2,22 +2,35 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class College extends Model
 {
-    // The table associated with the model.
-    // Laravel assumes 'colleges' by default, which is correct.
-    protected $table = 'colleges';
+    use HasFactory;
 
     protected $fillable = [
         'name',
-        'color_assign',
         'code',
+        'color_assign',
+        'is_active',
     ];
 
-    public function departments()
+    protected function casts(): array
+    {
+        return [
+            'is_active' => 'boolean',
+        ];
+    }
+
+    public function departments(): HasMany
     {
         return $this->hasMany(Department::class);
+    }
+
+    public function researchers(): HasMany
+    {
+        return $this->hasMany(Researcher::class);
     }
 }

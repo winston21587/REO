@@ -1,9 +1,39 @@
+Options -Indexes
+
+<IfModule mod_mime.c>
+    AddType application/javascript .mjs
+</IfModule>
+
+<IfModule mod_headers.c>
+    Header always unset X-Powered-By
+    Header always unset Server
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "SAMEORIGIN"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+    Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
+</IfModule>
+
+# Block access to hidden/sensitive files and backups
+<FilesMatch "(^\.|composer\.(json|lock)$|package(-lock)?\.json$|phpunit\.xml$|\.(env|git|sql|sqlite|db|log|bak|old|ini|sh|md)$)">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>
+
+# Defense-in-depth: Disable PHP script execution inside any uploads/storage web paths
 <IfModule mod_rewrite.c>
     <IfModule mod_negotiation.c>
         Options -MultiViews -Indexes
     </IfModule>
 
     RewriteEngine On
+
+    # Block PHP/script execution under public/uploads or public/storage
+    RewriteRule ^(uploads|storage)/.*\.(php|phtml|phar|php[0-9]|cgi|pl|py|sh)$ - [F,L,NC]
 
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .

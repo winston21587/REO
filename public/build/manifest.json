@@ -1,6 +1,29 @@
 {
+  "_vendor-alpine-BXJY8xVP.js": {
+    "file": "assets/vendor-alpine-BXJY8xVP.js",
+    "name": "vendor-alpine"
+  },
+  "_vendor-charts-DB8nezsq.js": {
+    "file": "assets/vendor-charts-DB8nezsq.js",
+    "name": "vendor-charts"
+  },
+  "_vendor-docx-qUnQnhIp.js": {
+    "file": "assets/vendor-docx-qUnQnhIp.js",
+    "name": "vendor-docx",
+    "isDynamicEntry": true
+  },
+  "_vendor-http-BCn5QfZZ.js": {
+    "file": "assets/vendor-http-BCn5QfZZ.js",
+    "name": "vendor-http"
+  },
+  "node_modules/pdfjs-dist/build/pdf.mjs": {
+    "file": "assets/vendor-pdf-CSBJaSV9.js",
+    "name": "vendor-pdf",
+    "src": "node_modules/pdfjs-dist/build/pdf.mjs",
+    "isDynamicEntry": true
+  },
   "resources/css/app.css": {
-    "file": "assets/app-Bhf6Q6Uj.css",
+    "file": "assets/app-DAhzKIBU.css",
     "src": "resources/css/app.css",
     "isEntry": true,
     "name": "app",
@@ -9,9 +32,19 @@
     ]
   },
   "resources/js/app.js": {
-    "file": "assets/app-B7rWdijR.js",
+    "file": "assets/app-RFs4vchY.js",
     "name": "app",
     "src": "resources/js/app.js",
-    "isEntry": true
+    "isEntry": true,
+    "imports": [
+      "_vendor-http-BCn5QfZZ.js",
+      "_vendor-alpine-BXJY8xVP.js",
+      "_vendor-charts-DB8nezsq.js"
+    ],
+    "dynamicImports": [
+      "node_modules/pdfjs-dist/build/pdf.mjs",
+      "_vendor-docx-qUnQnhIp.js",
+      "_vendor-docx-qUnQnhIp.js"
+    ]
   }
 }

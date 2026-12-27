@@ -2,22 +2,18 @@
 
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Enums\UserRole;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
-use Illuminate\Database\Eloquent\SoftDeletes;
 
 class User extends Authenticatable
 {
-    /** @use HasFactory<\Database\Factories\UserFactory> */
     use HasFactory, Notifiable, SoftDeletes;
 
-    /**
-     * The attributes that are mass assignable.
-     *
-     * @var list<string>
-     */
     protected $fillable = [
         'first_name',
         'middle_name',
@@ -25,64 +21,122 @@ class User extends Authenticatable
         'email',
         'password',
         'role',
-        'verification_code',
-        'is_verified',
-        'first_time',
-        'email_preferences',
-        'display_preferences',
+        'is_active',
         'require_password_change',
+        'email_verified_at',
+        'otp_code_hash',
+        'otp_expires_at',
+        'email_preferences',
     ];
 
-    /**
-     * The attributes that should be hidden for serialization.
-     *
-     * @var list<string>
-     */
     protected $hidden = [
         'password',
         'remember_token',
+        'otp_code_hash',
     ];
 
-    /**
-     * Get the attributes that should be cast.
-     *
-     * @return array<string, string>
-     */
     protected function casts(): array
     {
         return [
-            'email_verified_at' => 'datetime',
-            'password' => 'hashed',
-            'is_verified' => 'boolean',
-            'email_preferences' => 'array',
-            'display_preferences' => 'array',
+            'role' => UserRole::class,
+            'is_active' => 'boolean',
             'require_password_change' => 'boolean',
+            'email_verified_at' => 'datetime',
+            'otp_expires_at' => 'datetime',
+            'email_preferences' => 'array',
+            'password' => 'hashed',
         ];
     }
 
-    public function researcher()
+    public function getFullNameAttribute(): string
+    {
+        return trim(implode(' ', array_filter([
+            $this->first_name,
+            $this->middle_name,
+            $this->last_name,
+        ])));
+    }
+
+    public function hasRole(UserRole|string ...$roles): bool
+    {
+        $current = $this->role instanceof UserRole ? $this->role->value : (string) $this->role;
+
+        foreach ($roles as $role) {
+            $value = $role instanceof UserRole ? $role->value : strtolower(trim($role));
+            if ($current === $value) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    public function isResearcher(): bool
+    {
+        return $this->hasRole(UserRole::Researcher);
+    }
+
+    public function isReviewer(): bool
+    {
+        return $this->hasRole(UserRole::Reviewer);
+    }
+
+    public function isSecretariat(): bool
+    {
+        return $this->hasRole(UserRole::Admin);
+    }
+
+    public function isChair(): bool
+    {
+        return $this->hasRole(UserRole::Chair);
+    }
+
+    public function isSuperAdmin(): bool
+    {
+        return $this->hasRole(UserRole::SuperAdmin);
+    }
+
+    public function wantsEmailFor(string $category = 'workflow_updates'): bool
+    {
+        if (! $this->is_active) {
+            return false;
+        }
+
+        $prefs = $this->email_preferences ?? [];
+        if (array_key_exists('enabled', $prefs) && $prefs['enabled'] === false) {
+            return false;
+        }
+
+        return (bool) ($prefs[$category] ?? true);
+    }
+
+    public function researcher(): HasOne
     {
         return $this->hasOne(Researcher::class);
     }
 
-    public function admin()
-    {
-        return $this->hasOne(Admin::class);
-    }
-
-    public function superAdmin()
-    {
-        return $this->hasOne(SuperAdmin::class);
-    }
-    public function reviewer()
+    public function reviewer(): HasOne
     {
         return $this->hasOne(Reviewer::class);
     }
 
-    public function assignedTitles()
+    public function committeeMember(): HasOne
     {
-        return $this->belongsToMany(Research_title::class, 'title_reviewer_assignments', 'reviewer_id', 'research_title_id')
-                    ->withPivot('role', 'status')
-                    ->withTimestamps();
+        return $this->hasOne(CommitteeMember::class);
+    }
+
+    public function userNotifications(): HasMany
+    {
+        return $this->hasMany(UserNotification::class);
+    }
+
+    public function reviewerAssignments(): HasMany
+    {
+        return $this->hasMany(ProtocolReviewerAssignment::class, 'reviewer_id');
+    }
+
+    public function meetingAttendances(): HasMany
+    {
+        return $this->hasMany(MeetingAttendee::class);
     }
 }

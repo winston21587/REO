@@ -1,218 +1,179 @@
 @php
-    $logoUrl = !empty($contents['website_logo']) ? asset($contents['website_logo']) : (!empty($cms['website_logo']) ? asset($cms['website_logo']) : asset('images/reoc-nobg.png'));
-    $campusImage = isset($contents['login_image']) ? asset($contents['login_image']) : asset('images/wmsu1.jpg');
+    $logoPath = ($cms['website_logo'] ?? null) ? asset($cms['website_logo']) : asset('images/reoc-nobg.png');
+    $authImage = ($cms['login_image'] ?? null) ? asset($cms['login_image']) : asset('images/wmsu1.jpg');
 @endphp
-<!DOCTYPE html>
-<html lang="en">
 
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Login | WMSU REO</title>
+<x-layouts.guest title="Sign In | WMSU REO Portal">
+    <div class="flex-1 grid grid-cols-1 lg:grid-cols-12 min-h-dvh">
+        {{-- Left Institutional Anchor Panel --}}
+        <aside class="hidden lg:flex lg:col-span-5 relative bg-obsidian text-white flex-col justify-between p-10 overflow-hidden border-r border-obsidian-border">
+            <img
+                src="{{ $authImage }}"
+                alt="Western Mindanao State University campus"
+                width="900"
+                height="1200"
+                class="absolute inset-0 w-full h-full object-cover opacity-20 block"
+            >
+            <div class="absolute inset-0 bg-obsidian/80" aria-hidden="true"></div>
 
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link
-        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Montserrat:wght@700;800&display=swap"
-        rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
-    <link rel="icon" type="image/x-icon" href="{{ $logoUrl }}">
-
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
-    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
-
-    <style>
-        body {
-            font-family: 'Inter', sans-serif;
-        }
-
-        .font-heading {
-            font-family: 'Montserrat', sans-serif;
-        }
-
-        .bg-\[\#8B0000\] {
-            background-color: #8B0000;
-        }
-
-        .text-\[\#8B0000\] {
-            color: #8B0000;
-        }
-    </style>
-</head>
-
-<body class="bg-slate-50 md:bg-white text-slate-800 antialiased min-h-screen">
-    <x-toast />
-
-    <div class="min-h-screen flex flex-col md:flex-row h-screen overflow-hidden">
-
-        <!-- ========================================================= -->
-        <!-- DESKTOP LEFT HERO SECTION (Unchanged / Reverted to Normal) -->
-        <!-- ========================================================= -->
-        <div class="hidden md:flex w-1/2 relative text-white flex-col justify-center p-12 lg:p-16">
-            <div class="absolute inset-0 z-0">
-                <img src="{{ $campusImage }}"
-                    class="w-full h-full object-cover" alt="WMSU Campus">
-                <div class="absolute inset-0 bg-black/30"></div>
+            <div class="relative z-10 flex items-center gap-3">
+                <img
+                    src="{{ $logoPath }}"
+                    alt="WMSU Research Ethics Office Seal"
+                    width="40"
+                    height="40"
+                    class="w-10 h-10 object-contain rounded-lg bg-white p-1 shrink-0"
+                >
+                <div>
+                    <div class="font-heading text-base font-extrabold tracking-tight text-white">WMSU REO</div>
+                    <div class="text-xs text-obsidian-muted">Research Ethics Office</div>
+                </div>
             </div>
 
-            <div class="relative z-10 max-w-lg animate-[fadeInUp_0.8s_ease-out]">
-                <div class="w-16 h-16 flex items-center justify-center mb-8">
-                    <img src="{{ $logoUrl }}"
-                        class="w-10 h-10 drop-shadow-md" alt="WMSU REO Logo">
-                </div>
-
-                <h1
-                    class="text-5xl lg:text-6xl font-extrabold font-heading tracking-tight leading-tight drop-shadow-xl text-white">
-                    Research <br> Excellence.
-                </h1>
-
-                <p class="mt-6 text-lg text-white/90 font-medium leading-relaxed drop-shadow-lg max-w-md">
-                    Your gateway to ethical research review and compliance at Western Mindanao State University.
+            <div class="relative z-10 space-y-4 max-w-md">
+                <h2 class="font-heading text-2xl font-bold leading-snug text-white">
+                    Research Ethics Review &amp; Clearance Portal
+                </h2>
+                <p class="text-sm text-obsidian-muted leading-relaxed">
+                    Sign in to submit research proposals, respond to REO Secretariat screening, evaluate assigned protocols under SOP 4.3, or issue ethics clearance certificates.
                 </p>
             </div>
-        </div>
 
-        <!-- ========================================================= -->
-        <!-- RIGHT FORM SECTION (Desktop Normal + Enhanced Mobile)      -->
-        <!-- ========================================================= -->
-        <div class="w-full md:w-1/2 flex items-center justify-center p-5 sm:p-8 bg-[#faf8f8] md:bg-white relative overflow-y-auto h-full">
+            <div class="relative z-10 text-xs text-obsidian-subtle flex items-center justify-between gap-4 border-t border-obsidian-border pt-4">
+                <span>Western Mindanao State University</span>
+                <a href="{{ route('home') }}" class="text-white font-semibold hover:underline">Office Home</a>
+            </div>
+        </aside>
 
-            <div class="w-full max-w-md relative z-10 my-auto py-4">
-
-                <!-- MOBILE ONLY: Top Navigation Bar (Back to Home) -->
-                <div class="flex md:hidden items-center mb-6">
-                    <a href="{{ route('index') }}"
-                        class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 bg-white border border-slate-200 hover:border-slate-300 px-3.5 py-2 rounded-full shadow-xs transition-all">
-                        <i class="fas fa-arrow-left text-xs text-slate-500" aria-hidden="true"></i>
-                        <span>Back to Home</span>
-                    </a>
-                </div>
-
-                <!-- MOBILE ONLY: Institutional Identity Header -->
-                <div class="flex md:hidden items-center gap-3.5 mb-6 bg-white p-3.5 rounded-2xl border border-slate-200/70 shadow-xs">
-                    <img src="{{ $logoUrl }}" class="w-10 h-10 object-contain shrink-0" alt="REO Logo">
-                    <div class="min-w-0">
-                        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500 truncate">Western Mindanao State University</div>
-                        <div class="text-sm font-extrabold text-slate-900 font-heading truncate">Research Ethics Oversight</div>
-                    </div>
-                </div>
-
-                <!-- DESKTOP ONLY: Normal Back to Home Link -->
-                <div class="hidden md:block mb-6">
-                    <a href="{{ route('index') }}"
-                        class="text-slate-500 hover:text-[#8B0000] transition-colors font-bold text-sm inline-flex items-center gap-2">
-                        <i class="fas fa-arrow-left"></i> Back to Home
-                    </a>
-                </div>
-
-                <!-- Form Card Shell: Card on Mobile, Clean Flat on Desktop -->
-                <div class="bg-white md:bg-transparent rounded-3xl md:rounded-none border border-slate-200/80 md:border-0 shadow-xl md:shadow-none shadow-slate-200/40 p-6 sm:p-8 md:p-0">
-
-                    <div class="text-center md:text-left mb-8 md:mb-10">
-                        <h2 class="text-2xl sm:text-3xl font-bold text-slate-900 font-heading">Welcome Back</h2>
-                        <p class="mt-2 text-sm sm:text-base text-slate-500">Please sign in to your researcher account.</p>
-                    </div>
-
-                    <form method="POST" action="{{ route('login') }}" class="space-y-6"
-                        x-data="{ show: false, submitting: false }"
-                        @submit="submitting = true">
-                        @csrf
-
-                        <div class="space-y-2">
-                            <label for="email" class="text-xs font-bold text-slate-500 uppercase tracking-wider">Email
-                                Address</label>
-                            <div class="relative group">
-                                <span
-                                    class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400 group-focus-within:text-[#8B0000] transition-colors">
-                                    <i class="fas fa-envelope"></i>
-                                </span>
-                                <input id="email" type="email" name="email" value="{{ old('email') }}" required autofocus
-                                    autocomplete="email" autocapitalize="off" spellcheck="false"
-                                    class="w-full pl-11 pr-4 py-3.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-[#8B0000] focus:border-[#8B0000] transition-all outline-none text-slate-800 placeholder-slate-400 font-medium @error('email') border-red-500 @enderror"
-                                    placeholder="id@wmsu.edu.ph">
-                            </div>
-                            @error('email') <p class="text-red-500 text-xs mt-1 font-bold">{{ $message }}</p> @enderror
+        {{-- Right Sign-In Stage --}}
+        <main class="reo-page-enter reo-safe-top reo-safe-bottom lg:col-span-7 flex flex-col justify-center items-center px-4 sm:px-8 py-10">
+            <div class="w-full max-w-md space-y-6">
+                <div class="flex items-center justify-between lg:hidden">
+                    <a href="{{ route('home') }}" class="flex items-center gap-2.5 min-w-0">
+                        <img src="{{ $logoPath }}" alt="WMSU Research Ethics Office Seal" width="32" height="32" class="w-8 h-8 object-contain shrink-0">
+                        <div class="min-w-0">
+                            <span class="font-heading text-sm font-extrabold text-ink block leading-tight">WMSU REO</span>
+                            <span class="text-[11px] text-ink-muted block leading-tight">Research Ethics Office</span>
                         </div>
+                    </a>
+                    <a href="{{ route('home') }}" class="reo-btn reo-btn-ghost reo-btn-sm text-crimson">Home</a>
+                </div>
 
-                        <div class="space-y-2">
-                            <div class="flex justify-between items-center">
-                                <label for="password"
-                                    class="text-xs font-bold text-slate-500 uppercase tracking-wider">Password</label>
-                            </div>
-                            <div class="relative group">
-                                <span
-                                    class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400 group-focus-within:text-[#8B0000] transition-colors">
-                                    <i class="fas fa-lock"></i>
-                                </span>
-                                <input id="password" :type="show ? 'text' : 'password'" name="password" required
-                                    autocomplete="current-password"
-                                    class="w-full pl-11 pr-12 py-3.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-[#8B0000] focus:border-[#8B0000] transition-all outline-none text-slate-800 placeholder-slate-400 font-medium @error('password') border-red-500 @enderror"
-                                    placeholder="••••••••">
-                                <button type="button" @click="show = !show"
-                                    :aria-label="show ? 'Hide password' : 'Show password'"
-                                    class="absolute inset-y-0 right-0 pr-4 flex items-center text-slate-500 hover:text-slate-700 focus:outline-none cursor-pointer">
-                                    <i class="fas" :class="show ? 'fa-eye-slash' : 'fa-eye'"></i>
-                                </button>
-                            </div>
-                            @error('password') <p class="text-red-500 text-xs mt-1 font-bold">{{ $message }}</p> @enderror
-
-                            <div class="flex items-center justify-between mt-2 pt-1">
-                                <label for="remember" class="inline-flex items-center gap-2 cursor-pointer select-none">
-                                    <input type="checkbox" id="remember" name="remember" value="1"
-                                        class="w-4 h-4 rounded border-slate-300 text-[#8B0000] focus:ring-[#8B0000]/20 accent-[#8B0000] cursor-pointer">
-                                    <span class="text-xs font-medium text-slate-600">Remember me</span>
-                                </label>
-
-                                <a href="{{ route('password.request') }}"
-                                    class="text-xs text-[#8B0000] font-bold hover:underline">Forgot password?</a>
-                            </div>
-                        </div>
-
-                        <button type="submit" :disabled="submitting"
-                            class="w-full bg-[#8B0000] hover:bg-red-900 text-white font-bold py-4 rounded-xl shadow-lg shadow-red-900/20 transition-all duration-200 flex justify-center items-center gap-2 group mt-8 cursor-pointer disabled:opacity-75">
-                            <template x-if="!submitting">
-                                <span class="inline-flex items-center gap-2">
-                                    <span>Sign In</span>
-                                    <i class="fas fa-arrow-right group-hover:translate-x-1 transition-transform"></i>
-                                </span>
-                            </template>
-                            <template x-if="submitting">
-                                <span class="inline-flex items-center gap-2">
-                                    <i class="fas fa-circle-notch fa-spin text-sm"></i>
-                                    <span>Signing In...</span>
-                                </span>
-                            </template>
-                        </button>
-                    </form>
-
-                    <div class="mt-10 pt-6 border-t border-slate-100 text-center">
-                        <p class="text-slate-500 text-sm">
-                            New to REO? <a href="{{ route('register') }}"
-                                class="text-[#8B0000] font-bold hover:underline ml-1">Create an account</a>
+                <div class="reo-card p-6 sm:p-8 space-y-6">
+                    <div>
+                        <h1 class="font-heading text-2xl font-bold text-ink">Sign in to your account</h1>
+                        <p class="mt-1 text-sm text-ink-muted">
+                            Enter your institutional or registered email address and password.
                         </p>
                     </div>
 
-                </div>
+                    @if (session('status'))
+                        <div class="reo-callout reo-callout-emerald text-sm text-status-approved font-medium">
+                            {{ session('status') }}
+                        </div>
+                    @endif
 
-                <!-- MOBILE ONLY: Support Note -->
-                <div class="mt-6 text-center text-xs text-slate-500 md:hidden">
-                    Having trouble signing in? Contact the <a href="mailto:reo@wmsu.edu.ph" class="text-slate-700 underline font-semibold">Ethics Secretariat</a>
-                </div>
+                    <form
+                        method="POST"
+                        action="{{ route('login.store') }}"
+                        x-data="{ showPassword: false, submitting: false }"
+                        @submit="submitting = true"
+                        class="space-y-4"
+                    >
+                        @csrf
 
-                <!-- MOBILE ONLY: Legal Footer -->
-                <div class="mt-6 pt-4 border-t border-slate-200/60 flex items-center justify-between text-[11px] text-slate-500 md:hidden">
-                    <span>&copy; {{ date('Y') }} WMSU REOC</span>
-                    <div class="flex items-center gap-3">
-                        <a href="{{ route('policy.privacy') }}" class="hover:underline">Privacy Policy</a>
-                        <span>•</span>
-                        <a href="{{ route('policy.terms') }}" class="hover:underline">Terms</a>
+                        <div>
+                            <label for="email" class="reo-label">Email Address</label>
+                            <input
+                                id="email"
+                                name="email"
+                                type="email"
+                                value="{{ old('email') }}"
+                                required
+                                autofocus
+                                autocomplete="email"
+                                placeholder="name@wmsu.edu.ph"
+                                @class(['reo-input', 'reo-input-error' => $errors->has('email')])
+                                @error('email') aria-invalid="true" @enderror
+                            >
+                            @error('email')
+                                <p class="reo-error-text">{{ $message }}</p>
+                            @enderror
+                        </div>
+
+                        <div>
+                            <div class="flex items-center justify-between gap-2 mb-1.5">
+                                <label for="password" class="reo-label !mb-0">Password</label>
+                                <a href="{{ route('password.request') }}" class="text-xs font-semibold text-crimson hover:text-crimson-hover transition-colors duration-150">
+                                    Forgot password?
+                                </a>
+                            </div>
+
+                            <div class="relative">
+                                <input
+                                    id="password"
+                                    name="password"
+                                    :type="showPassword ? 'text' : 'password'"
+                                    required
+                                    autocomplete="current-password"
+                                    placeholder="Enter your password"
+                                    @class(['reo-input pr-12', 'reo-input-error' => $errors->has('password')])
+                                    @error('password') aria-invalid="true" @enderror
+                                >
+                                <button
+                                    type="button"
+                                    @click="showPassword = !showPassword"
+                                    class="absolute inset-y-0 right-0 min-w-[44px] flex items-center justify-center text-ink-muted hover:text-ink transition-colors duration-150"
+                                    :aria-label="showPassword ? 'Hide password' : 'Show password'"
+                                >
+                                    <svg x-show="!showPassword" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 0 1 0-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178Z" />
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
+                                    </svg>
+                                    <svg x-show="showPassword" x-cloak class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M3.98 8.223A10.477 10.477 0 0 0 1.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M6.228 6.228A10.451 10.451 0 0 1 12 4.5c4.756 0 8.773 3.162 10.065 7.498a10.522 10.522 0 0 1-4.293 5.774M6.228 6.228 3 3m3.228 3.228 3.65 3.65m7.894 7.894L21 21m-3.228-3.228-3.65-3.65m0 0a3 3 0 1 0-4.243-4.243m4.242 4.242L9.88 9.88" />
+                                    </svg>
+                                </button>
+                            </div>
+                            @error('password')
+                                <p class="reo-error-text">{{ $message }}</p>
+                            @enderror
+                        </div>
+
+                        <div class="flex items-center gap-2.5 pt-1">
+                            <input
+                                id="remember"
+                                name="remember"
+                                type="checkbox"
+                                value="1"
+                                @checked(old('remember'))
+                                class="w-4 h-4 rounded border-hairline-strong accent-crimson"
+                            >
+                            <label for="remember" class="text-sm text-ink-secondary">Keep me signed in on this device</label>
+                        </div>
+
+                        <button
+                            type="submit"
+                            :disabled="submitting"
+                            class="reo-btn reo-btn-primary w-full mt-2"
+                        >
+                            <span x-show="submitting" x-cloak class="reo-spinner" aria-hidden="true"></span>
+                            <span x-text="submitting ? 'Signing in...' : 'Sign In'">Sign In</span>
+                        </button>
+                    </form>
+
+                    <div class="pt-4 border-t border-hairline-subtle text-center text-sm text-ink-secondary">
+                        New researcher?
+                        <a href="{{ route('register') }}" class="font-semibold text-crimson hover:text-crimson-hover transition-colors duration-150">
+                            Create an account
+                        </a>
                     </div>
                 </div>
 
+                <p class="text-center text-xs text-ink-muted">
+                    REO officers and ethics reviewers sign in with accounts provisioned by the Super Administrator.
+                </p>
             </div>
-        </div>
+        </main>
     </div>
-
-</body>
-
-</html>
+</x-layouts.guest>

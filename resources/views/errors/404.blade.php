@@ -1,188 +1,293 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>404 • Page Not Found — WMSU REO</title>
-    <link rel="icon" type="image/png" href="{{ asset('images/reoc-nobg.png') }}">
-    
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Montserrat:wght@700;800;900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+@php
+    use App\Enums\UserRole;
+    use Illuminate\Support\Facades\Route;
 
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    $logoPath = asset('images/reoc-nobg.png');
+    $user = null;
+    try {
+        $user = auth()->user();
+    } catch (\Throwable) {
+        $user = null;
+    }
 
-    <style>
-        body {
-            font-family: 'Inter', system-ui, sans-serif;
-        }
-        .font-heading {
-            font-family: 'Montserrat', sans-serif;
-        }
-    </style>
-</head>
+    $roleEnum = $user?->role instanceof UserRole
+        ? $user->role
+        : UserRole::tryFrom((string) ($user?->role ?? ''));
+    $roleTitle = match ($roleEnum) {
+        UserRole::SuperAdmin => 'Super Administrator',
+        UserRole::Admin => 'REO Secretariat',
+        UserRole::Chair => 'REO Chair',
+        UserRole::Reviewer => 'Ethics Reviewer',
+        UserRole::Researcher => 'Researcher',
+        default => 'Authorized User',
+    };
+    $initials = $user
+        ? strtoupper(mb_substr((string) ($user->first_name ?? 'U'), 0, 1) . mb_substr((string) ($user->last_name ?? ''), 0, 1))
+        : 'RE';
+    $homeUrl = Route::has('home') ? route('home') : url('/');
+    $dashboardUrl = Route::has('dashboard') ? route('dashboard') : $homeUrl;
+    $loginUrl = Route::has('login') ? route('login') : url('/login');
+    $reportUrl = Route::has('error_reports.store') ? route('error_reports.store') : url('/error-reports');
 
-<body class="bg-[#fbf9f9] text-slate-800 antialiased min-h-screen flex flex-col justify-between selection:bg-[#8B0000] selection:text-white">
+    $safeCrashToken = is_string($crashToken ?? null) ? $crashToken : '';
+    $safeRequestUrl = '';
+    $safeMethod = 'GET';
+    $safeCsrf = '';
+    $flashReference = null;
+    try {
+        $safeRequestUrl = request()->url();
+        $safeMethod = strtoupper(request()->method());
+        $safeCsrf = (string) csrf_token();
+        $flashReference = session('crash_reference_code');
+    } catch (\Throwable) {
+        $safeRequestUrl = '';
+    }
+@endphp
 
-    <!-- ===== INSTITUTIONAL HEADER BAR ===== -->
-    <header class="w-full bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-4 sm:px-8 py-3.5 flex items-center justify-between sticky top-0 z-30 shadow-2xs">
-        <div class="flex items-center gap-3 min-w-0">
-            <div class="w-10 h-10 rounded-xl bg-red-50 border border-red-100 flex items-center justify-center shrink-0 p-1.5">
-                <img src="{{ asset('images/reoc-nobg.png') }}"
-                     alt="WMSU REO Seal"
-                     width="32"
-                     height="32"
-                     class="w-full h-full object-contain"
-                     onerror="this.onerror=null; this.src='{{ asset('images/wmsu-logo.png') }}';">
-            </div>
-            <div class="min-w-0">
-                <h1 class="font-heading font-extrabold text-sm sm:text-base text-slate-900 tracking-tight leading-tight truncate">
-                    WMSU REO
-                </h1>
-                <p class="text-[10px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wider truncate">
-                    Research Ethics Oversight Committee
-                </p>
-            </div>
-        </div>
+<x-layouts.guest title="404 Page Not Found | WMSU REO Portal">
+    <header class="sticky top-0 z-30 reo-safe-top bg-surface-card/95 backdrop-blur-md shadow-[0_1px_0_rgba(28,25,23,0.06)]">
+        <div class="max-w-4xl mx-auto h-16 px-4 sm:px-6 flex items-center justify-between gap-4">
+            <a href="{{ $homeUrl }}" class="flex items-center gap-2.5 min-w-0">
+                <img
+                    src="{{ $logoPath }}"
+                    alt="WMSU Research Ethics Office Seal"
+                    width="32"
+                    height="32"
+                    class="w-8 h-8 object-contain shrink-0"
+                >
+                <div class="min-w-0">
+                    <div class="font-heading text-sm font-extrabold text-ink truncate leading-tight">WMSU REO</div>
+                    <div class="text-[11px] font-medium text-ink-muted truncate leading-tight">Research Ethics Office</div>
+                </div>
+            </a>
 
-        <div class="flex items-center gap-2 text-xs font-medium text-slate-500">
-            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" aria-hidden="true"></span>
-            <span class="hidden sm:inline">Protected Session</span>
-            <span class="sm:hidden">Secured</span>
+            <a href="{{ $user ? $dashboardUrl : $homeUrl }}" class="reo-btn reo-btn-secondary reo-btn-sm shrink-0">
+                {{ $user ? 'My Workspace' : 'Office Home' }}
+            </a>
         </div>
     </header>
 
-    <!-- ===== MAIN CONTENT BODY ===== -->
-    <main class="flex-1 flex items-center justify-center p-4 sm:p-6 md:p-8 relative overflow-hidden">
-        <!-- Ambient Watermark & Crimson Glow -->
-        <div class="absolute inset-0 flex items-center justify-center pointer-events-none -z-10 opacity-3">
-            <img src="{{ asset('images/reoc-nobg.png') }}" alt="" class="w-[520px] h-[520px] object-contain">
-        </div>
-        <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 bg-red-100/40 rounded-full blur-3xl pointer-events-none -z-10" aria-hidden="true"></div>
-
-        <!-- Centered Institutional Card -->
-        <div class="w-full max-w-lg bg-white rounded-2xl border border-slate-200/90 shadow-xl shadow-slate-900/5 overflow-hidden animate-[fadeInUp_0.4s_ease-out]">
-            
-            <!-- Top Crimson Accent Bar -->
-            <div class="h-1.5 bg-gradient-to-r from-[#8B0000] via-[#B22222] to-[#8B0000]"></div>
-
-            <div class="p-6 sm:p-8 text-center">
-
-                <!-- Compass / Search Badge -->
-                <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-red-50 border border-red-100 text-[#8B0000] flex items-center justify-center mx-auto mb-5 shadow-xs">
-                    <i class="fas fa-compass text-2xl sm:text-3xl" aria-hidden="true"></i>
-                </div>
-
-                <!-- Headline -->
-                <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 text-slate-700 text-xs font-bold uppercase tracking-wider mb-3">
-                    <span>HTTP 404 • Page Not Found</span>
-                </div>
-
-                <h2 class="font-heading font-extrabold text-2xl sm:text-3xl text-slate-900 tracking-tight mb-2">
-                    Destination Not Found
-                </h2>
-
-                <p class="text-xs sm:text-sm text-slate-600 mb-6 leading-relaxed">
-                    The requested protocol record, resource, or portal page could not be located or has been relocated within the REO system.
+    <main class="reo-page-enter reo-safe-bottom flex-1 flex items-center justify-center px-4 py-10 sm:py-16">
+        <div class="w-full max-w-lg reo-card p-6 sm:p-8 space-y-6">
+            <div class="space-y-2">
+                <div class="font-mono text-xs font-semibold text-crimson reo-tabular">HTTP 404</div>
+                <h1 class="font-heading text-2xl sm:text-3xl font-extrabold text-ink tracking-tight">
+                    Page Not Found
+                </h1>
+                <p class="text-sm text-ink-secondary leading-relaxed">
+                    The requested protocol record, resource, or portal page could not be located within the WMSU REO portal.
                 </p>
+            </div>
 
-                <!-- Active Session Diagnostic Card -->
-                @auth
-                    @php
-                        $user = Auth::user();
-                        $roleSlug = $user->role;
-                        $roleTitle = match($roleSlug) {
-                            'super_admin' => 'Super Administrator',
-                            'admin'       => 'Administrator',
-                            'reviewer'    => 'Ethics Reviewer',
-                            'researcher'  => 'Research Proponent',
-                            default       => 'Authorized User',
-                        };
-                        $roleBadgeColor = match($roleSlug) {
-                            'super_admin' => 'bg-purple-100 text-purple-900 border-purple-200',
-                            'admin'       => 'bg-amber-100 text-amber-900 border-amber-200',
-                            'reviewer'    => 'bg-rose-100 text-rose-900 border-rose-200',
-                            default       => 'bg-blue-100 text-blue-900 border-blue-200',
-                        };
-                    @endphp
-                    <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-4 sm:p-4.5 text-left mb-6 space-y-3">
-                        <div class="flex items-center justify-between gap-3">
-                            <div class="flex items-center gap-3 min-w-0">
-                                <div class="w-9 h-9 rounded-lg bg-[#8B0000] text-white font-bold text-xs flex items-center justify-center shrink-0 uppercase">
-                                    {{ substr($user->first_name ?? 'U', 0, 1) }}{{ substr($user->last_name ?? '', 0, 1) }}
-                                </div>
-                                <div class="min-w-0">
-                                    <p class="text-xs sm:text-sm font-bold text-slate-900 truncate">
-                                        {{ $user->first_name }} {{ $user->last_name }}
-                                    </p>
-                                    <p class="text-[11px] text-slate-500 truncate font-mono">
-                                        {{ $user->email }}
-                                    </p>
-                                </div>
+            @if ($user)
+                <div class="reo-panel-muted space-y-3">
+                    <div class="flex items-center justify-between gap-3 flex-wrap">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <div class="w-9 h-9 rounded-lg bg-crimson text-white font-bold text-xs flex items-center justify-center shrink-0">
+                                {{ $initials }}
                             </div>
-                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold border shrink-0 {{ $roleBadgeColor }}">
-                                {{ $roleTitle }}
-                            </span>
+                            <div class="min-w-0">
+                                <p class="text-sm font-semibold text-ink truncate">
+                                    {{ $user->first_name }} {{ $user->last_name }}
+                                </p>
+                                <p class="text-xs text-ink-muted truncate font-mono">
+                                    {{ $user->email }}
+                                </p>
+                            </div>
                         </div>
-
-                        <div class="border-t border-slate-200/70 pt-2.5">
-                            <p class="text-[11px] text-slate-600 leading-snug">
-                                You are signed in. You can return directly to your active role workspace below.
-                            </p>
-                        </div>
+                        <span class="reo-status reo-status-neutral">{{ $roleTitle }}</span>
                     </div>
 
-                    <!-- Action Buttons -->
-                    <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
-                        <a href="{{ route('dashboard') }}"
-                           class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-[#8B0000] hover:bg-[#700000] active:scale-[0.98] text-white font-bold text-xs sm:text-sm shadow-md shadow-[#8B0000]/20 hover:shadow-lg transition-all duration-150 min-h-[44px] cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#8B0000]">
-                            <i class="fas fa-arrow-left text-xs" aria-hidden="true"></i>
-                            <span>Return to My Dashboard</span>
-                        </a>
+                    <p class="text-xs text-ink-secondary leading-relaxed pt-2 border-t border-hairline-subtle">
+                        You are signed in. Return directly to your active workspace below.
+                    </p>
+                </div>
 
+                <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+                    <a href="{{ $dashboardUrl }}" class="reo-btn reo-btn-primary w-full sm:w-auto">
+                        Return to My Dashboard
+                    </a>
+
+                    @if (Route::has('logout'))
                         <form method="POST" action="{{ route('logout') }}" class="w-full sm:w-auto">
                             @csrf
-                            <button type="submit"
-                                    class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-white hover:bg-slate-50 active:scale-[0.98] border border-slate-300 text-slate-700 font-semibold text-xs sm:text-sm shadow-2xs hover:border-slate-400 transition-all duration-150 min-h-[44px] cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-slate-400">
-                                <i class="fas fa-sign-out-alt text-xs text-slate-500" aria-hidden="true"></i>
-                                <span>Sign Out</span>
+                            <button type="submit" class="reo-btn reo-btn-secondary w-full sm:w-auto">
+                                Sign Out
                             </button>
                         </form>
+                    @endif
+                </div>
+            @else
+                <div class="reo-panel-muted text-sm text-ink-secondary leading-relaxed">
+                    The link you followed may be incorrect, moved, or require institutional authentication.
+                </div>
+
+                <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+                    <a href="{{ $homeUrl }}" class="reo-btn reo-btn-primary w-full sm:w-auto">
+                        REO Public Home
+                    </a>
+                    <a href="{{ $loginUrl }}" class="reo-btn reo-btn-secondary w-full sm:w-auto">
+                        Sign In
+                    </a>
+                </div>
+            @endif
+
+            {{-- Collapsible Report This Error to Super Admin --}}
+            <section
+                x-data="{
+                    open: {{ $flashReference ? 'true' : 'false' }},
+                    submitting: false,
+                    submitted: {{ $flashReference ? 'true' : 'false' }},
+                    referenceCode: @js($flashReference ?? ''),
+                    copied: false,
+                    errorMsg: '',
+                    userNotes: '',
+                    async submitReport() {
+                        if (this.submitting || this.submitted) return;
+                        this.submitting = true;
+                        this.errorMsg = '';
+                        try {
+                            const res = await fetch(@js($reportUrl), {
+                                method: 'POST',
+                                headers: {
+                                    'Content-Type': 'application/json',
+                                    'Accept': 'application/json',
+                                    'X-CSRF-TOKEN': @js($safeCsrf),
+                                    'X-Requested-With': 'XMLHttpRequest'
+                                },
+                                body: JSON.stringify({
+                                    crash_token: @js($safeCrashToken),
+                                    http_status: 404,
+                                    url: @js($safeRequestUrl) || window.location.href,
+                                    method: @js($safeMethod),
+                                    source: 'error_page',
+                                    user_notes: this.userNotes,
+                                    client_context: {
+                                        viewport: window.innerWidth + 'x' + window.innerHeight,
+                                        referrer: document.referrer || null,
+                                        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || null
+                                    }
+                                })
+                            });
+                            const data = await res.json().catch(() => ({}));
+                            if (!res.ok) {
+                                this.errorMsg = data.message || 'Unable to send error report right now. Please try again.';
+                                return;
+                            }
+                            this.referenceCode = data.reference_code || '';
+                            this.submitted = true;
+                        } catch (e) {
+                            this.errorMsg = 'Network error while sending the report. Please try again.';
+                        } finally {
+                            this.submitting = false;
+                        }
+                    },
+                    copyCode() {
+                        if (!this.referenceCode || !navigator.clipboard) return;
+                        navigator.clipboard.writeText(this.referenceCode).then(() => {
+                            this.copied = true;
+                            setTimeout(() => { this.copied = false; }, 2000);
+                        }).catch(() => {});
+                    }
+                }"
+                class="pt-5 border-t border-hairline-subtle space-y-3"
+                aria-label="Report error to Super Admin"
+            >
+                <button
+                    type="button"
+                    @click="open = !open"
+                    :aria-expanded="open.toString()"
+                    class="w-full flex items-center justify-between gap-3 text-left min-h-[44px] px-3.5 py-2.5 rounded-lg bg-surface-muted hover:bg-surface-subtle transition-colors duration-150"
+                >
+                    <div class="min-w-0">
+                        <span class="block text-sm font-bold text-ink">Report This Error to Super Admin</span>
+                        <span class="block text-xs text-ink-muted mt-0.5">
+                            Followed a broken link inside the portal? Let us know
+                        </span>
                     </div>
+                    <svg
+                        class="w-4 h-4 text-ink-muted shrink-0 transition-transform duration-150"
+                        :class="open ? 'rotate-180' : ''"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.75"
+                        aria-hidden="true"
+                    >
+                        <path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />
+                    </svg>
+                </button>
 
-                @else
-                    <!-- Guest View -->
-                    <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-4 text-left mb-6">
-                        <p class="text-xs text-slate-600 leading-relaxed">
-                            The link you followed may be incorrect, expired, or require institutional authentication.
-                        </p>
-                    </div>
+                <div
+                    x-show="open"
+                    x-cloak
+                    x-transition:enter="transition ease-out duration-150"
+                    x-transition:enter-start="opacity-0 -translate-y-1"
+                    x-transition:enter-end="opacity-100 translate-y-0"
+                    x-transition:leave="transition ease-in duration-120"
+                    x-transition:leave-start="opacity-100 translate-y-0"
+                    x-transition:leave-end="opacity-0 -translate-y-1"
+                    class="space-y-3"
+                >
+                    <template x-if="submitted">
+                        <div class="reo-callout reo-callout-emerald space-y-2.5" role="status">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <span class="reo-status reo-status-approved">Report Logged</span>
+                                <span class="reo-code" x-text="referenceCode"></span>
+                            </div>
+                            <p class="text-xs text-ink-secondary leading-relaxed">
+                                Broken link report <strong class="font-semibold text-ink" x-text="referenceCode"></strong> has been sent to the Super Administrator.
+                            </p>
+                            <button type="button" @click="copyCode()" class="reo-btn reo-btn-secondary reo-btn-sm">
+                                <span x-text="copied ? 'Copied Reference' : 'Copy Reference Code'"></span>
+                            </button>
+                        </div>
+                    </template>
 
-                    <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
-                        <a href="{{ route('index') }}"
-                           class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-[#8B0000] hover:bg-[#700000] active:scale-[0.98] text-white font-bold text-xs sm:text-sm shadow-md hover:shadow-lg transition-all duration-150 min-h-[44px] cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#8B0000]">
-                            <i class="fas fa-home text-xs" aria-hidden="true"></i>
-                            <span>REO Public Home</span>
-                        </a>
+                    <template x-if="!submitted">
+                        <form method="POST" action="{{ $reportUrl }}" @submit.prevent="submitReport()" class="reo-panel-muted space-y-3">
+                            @csrf
+                            <input type="hidden" name="crash_token" value="{{ $safeCrashToken }}">
+                            <input type="hidden" name="http_status" value="404">
+                            <input type="hidden" name="url" value="{{ $safeRequestUrl }}">
+                            <input type="hidden" name="method" value="{{ $safeMethod }}">
+                            <input type="hidden" name="source" value="error_page">
 
-                        <a href="{{ route('login') }}"
-                           class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-white hover:bg-slate-50 active:scale-[0.98] border border-slate-300 text-slate-700 font-semibold text-xs sm:text-sm shadow-2xs hover:border-slate-400 transition-all duration-150 min-h-[44px] cursor-pointer">
-                            <i class="fas fa-sign-in-alt text-xs" aria-hidden="true"></i>
-                            <span>Sign In</span>
-                        </a>
-                    </div>
-                @endauth
+                            <div>
+                                <label for="err404-notes" class="reo-label">What were you trying to do? (Optional)</label>
+                                <textarea
+                                    id="err404-notes"
+                                    name="user_notes"
+                                    x-model="userNotes"
+                                    rows="3"
+                                    maxlength="3000"
+                                    placeholder="Share which button or link led to this missing page..."
+                                    class="reo-textarea min-h-[84px]"
+                                ></textarea>
+                            </div>
 
-            </div>
+                            <p x-show="errorMsg" x-cloak class="reo-error-text mt-0" role="alert" x-text="errorMsg"></p>
+
+                            <div class="flex flex-wrap items-center justify-between gap-3">
+                                <span class="text-xs text-ink-muted">Includes sanitized request metadata only.</span>
+                                <button
+                                    type="submit"
+                                    :disabled="submitting"
+                                    class="reo-btn reo-btn-primary reo-btn-sm w-full sm:w-auto"
+                                >
+                                    <span x-show="submitting" x-cloak class="reo-spinner" aria-hidden="true"></span>
+                                    <span x-text="submitting ? 'Sending Report...' : 'Submit Report'"></span>
+                                </button>
+                            </div>
+                        </form>
+                    </template>
+                </div>
+            </section>
         </div>
     </main>
 
-    <!-- ===== INSTITUTIONAL FOOTER BAR ===== -->
-    <footer class="w-full border-t border-slate-200/80 bg-white/80 backdrop-blur-xs py-3 px-4 sm:px-8 text-center text-[11px] text-slate-500 flex flex-col sm:flex-row items-center justify-between gap-1.5">
-        <span>Western Mindanao State University • Research Ethics Office (REO)</span>
-        <span class="font-mono text-[10px] text-slate-400">PHREB Level III Accredited • SOP Section 2.1</span>
+    <footer class="border-t border-hairline/70 bg-surface-card/70 px-4 sm:px-8 py-3 text-xs text-ink-muted flex flex-col sm:flex-row items-center justify-between gap-1.5">
+        <span>Western Mindanao State University Research Ethics Office (REO)</span>
+        <span class="reo-tabular text-ink-subtle">PHREB-Accredited Ethics Board</span>
     </footer>
-
-</body>
-</html>
+</x-layouts.guest>

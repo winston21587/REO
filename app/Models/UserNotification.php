@@ -2,8 +2,10 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class UserNotification extends Model
 {
@@ -11,15 +13,45 @@ class UserNotification extends Model
 
     protected $fillable = [
         'user_id',
-        'research_id',
+        'protocol_id',
         'title',
         'message',
         'type',
-        'is_read'
+        'action_url',
+        'is_read',
+        'read_at',
     ];
 
-    public function user()
+    protected function casts(): array
+    {
+        return [
+            'is_read' => 'boolean',
+            'read_at' => 'datetime',
+        ];
+    }
+
+    public function scopeUnread(Builder $query): Builder
+    {
+        return $query->where('is_read', false);
+    }
+
+    public function markAsRead(): void
+    {
+        if (! $this->is_read) {
+            $this->forceFill([
+                'is_read' => true,
+                'read_at' => now(),
+            ])->save();
+        }
+    }
+
+    public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function protocol(): BelongsTo
+    {
+        return $this->belongsTo(Protocol::class);
     }
 }

@@ -2,258 +2,299 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\Protocol;
+use App\Models\StagedUpload;
+use App\Models\SubmissionAttempt;
+use App\Services\SubmissionRateLimitService;
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Log;
+use Symfony\Component\HttpFoundation\Response;
 
 class RateLimitSubmissions
 {
-    /**
-     * Handle submission rate limiting to prevent spam.
-     * 
-     * Strategy:
-     * 1. Prevent duplicate submissions (same title within 24 hours)
-     * 2. Soft throttle: max 10 submissions per 24 hours per researcher
-     * 3. Hard throttle: max 3 submissions per 1 hour (prevents rapid-fire spam)
-     * 4. Cooldown: 5 second minimum between submissions (prevents accidental double-click)
-     */
-    public function handle(Request $request, Closure $next)
+    public function handle(Request $request, Closure $next): Response
     {
-        // Only apply to submission endpoints
-        if (!$this->isSubmissionRequest($request)) {
-            return $next($request);
-        }
-
-        // Must be authenticated
-        if (!Auth::check()) {
+        if (! $request->isMethod('post') || ! Auth::check()) {
             return $next($request);
         }
 
         $user = Auth::user();
         $researcher = $user->researcher;
 
-        if (!$researcher) {
-            return response()->json([
-                'error' => 'Not registered as a researcher.',
-            ], 403);
+        if (! $researcher) {
+            return $this->deny($request, 'Only registered researchers may submit protocols.', 403);
         }
 
-        // 1. CHECK: Cooldown (5 second minimum between submissions)
-        $cooldownKey = "submission_cooldown:{$researcher->id}";
+        // 0. Pass through idempotent retries for the same researcher without tripping cooldown/quota 429
+        $idempotencyKey = trim((string) ($request->header('Idempotency-Key') ?: $request->input('idempotency_key', '')));
+        if (
+            $idempotencyKey !== ''
+            && Protocol::where('researcher_id', $researcher->id)
+                ->where('idempotency_key', $idempotencyKey)
+                ->exists()
+        ) {
+            return $next($request);
+        }
+
+        $cooldownSeconds = (int) config('reo.rate_limits.cooldown_seconds', 5);
+        $hourlyLimit = (int) config('reo.rate_limits.hourly_max', 10);
+        $dailyLimit = (int) config('reo.rate_limits.daily_max', 30);
+        $maxFileBytes = (int) config('reo.uploads.max_file_size_bytes', 25 * 1024 * 1024);
+        $maxTotalBytes = (int) config('reo.uploads.max_total_size_bytes', 150 * 1024 * 1024);
+        $maxFiles = (int) config('reo.uploads.max_files_per_submission', 20);
+
+        $cooldownKey = SubmissionRateLimitService::cooldownKey($researcher->id);
+        $cooldownTimeKey = SubmissionRateLimitService::cooldownTimeKey($researcher->id);
+        $hourlyKey = SubmissionRateLimitService::hourlyKey($researcher->id);
+        $dailyKey = SubmissionRateLimitService::dailyKey($researcher->id);
+        $timesKey = SubmissionRateLimitService::timesKey($researcher->id);
+
+        // 1. Cooldown check
         if (Cache::has($cooldownKey)) {
-            return response()->json([
-                'error' => 'Please wait a few seconds before submitting again.',
-                'retry_after' => 5,
-            ], 429);
+            $this->logAttempt($researcher->id, 'blocked', 429, $request);
+
+            return $this->deny(
+                $request,
+                "Please wait {$cooldownSeconds} seconds before submitting again.",
+                429,
+                ['retry_after' => $cooldownSeconds]
+            );
         }
 
-        // 2. CHECK: Hard throttle (20 per hour - prevents rapid-fire spam attacks)
-        $hourlyKey = "submission_hourly:{$researcher->id}";
-        $hourlyCount = Cache::get($hourlyKey, 0);
-        
-        if ($hourlyCount >= 20) {
-            return response()->json([
-                'error' => 'Too many submissions in a short time. Please try again in 1 hour.',
-                'retry_after' => 3600,
-            ], 429);
+        // 2. Hourly throttle
+        $hourlyCount = (int) Cache::get($hourlyKey, 0);
+        if ($hourlyCount >= $hourlyLimit) {
+            $this->logAttempt($researcher->id, 'blocked', 429, $request);
+
+            return $this->deny(
+                $request,
+                "Hourly submission limit reached ({$hourlyLimit} per hour). Please try again later.",
+                429,
+                ['limit' => $hourlyLimit, 'current' => $hourlyCount, 'retry_after' => 3600]
+            );
         }
 
-        // 3. CHECK: Daily soft limit (50 per 24 hours - reasonable for researchers)
-        $dailyKey = "submission_daily:{$researcher->id}";
-        $dailyCount = Cache::get($dailyKey, 0);
-        
-        if ($dailyCount >= 50) {
-            return response()->json([
-                'error' => 'Daily submission limit reached (50 per day). Please try again tomorrow.',
-                'limit' => 50,
-                'current' => $dailyCount,
-                'retry_after' => 86400,
-            ], 429);
+        // 3. Daily throttle
+        $dailyCount = (int) Cache::get($dailyKey, 0);
+        if ($dailyCount >= $dailyLimit) {
+            $this->logAttempt($researcher->id, 'blocked', 429, $request);
+
+            return $this->deny(
+                $request,
+                "Daily submission limit reached ({$dailyLimit} per 24 hours). Please try again tomorrow.",
+                429,
+                ['limit' => $dailyLimit, 'current' => $dailyCount, 'retry_after' => 86400]
+            );
         }
 
-        // 4. CHECK: Duplicate submission prevention (same title in last 24 hours)
+        // 4. Duplicate study title within 24 hours (only for new submissions without matching idempotency key)
         if ($this->isDuplicateSubmission($researcher->id, $request)) {
-            return response()->json([
-                'error' => 'A research protocol with this title was already submitted recently. Submit a different protocol or update the existing one.',
-            ], 409);
+            $this->logAttempt($researcher->id, 'blocked', 409, $request);
+
+            return $this->deny(
+                $request,
+                'A research protocol with this exact title was already submitted in the last 24 hours.',
+                409
+            );
         }
 
-        // 5. CHECK: File size limits (max 150MB total per submission)
-        $totalFileSize = $this->calculateTotalFileSize($request);
-        if ($totalFileSize > 157286400) { // 150MB in bytes
-            return response()->json([
-                'error' => 'Total file size exceeds 150MB limit.',
-                'size_limit_mb' => 150,
-                'current_size_mb' => round($totalFileSize / 1048576, 2),
-            ], 413);
+        // 5. File count, per-file size (25MB), and total size (150MB) across direct files + staged uploads
+        [$fileCount, $totalBytes, $oversizedName] = $this->inspectPayloadFiles($request, $user->id, $maxFileBytes);
+
+        if ($oversizedName !== null) {
+            $maxMb = (int) config('reo.uploads.max_file_size_mb', 25);
+            $this->logAttempt($researcher->id, 'blocked', 413, $request);
+
+            return $this->deny(
+                $request,
+                "File \"{$oversizedName}\" exceeds the {$maxMb} MB per-file limit.",
+                413,
+                ['max_file_size_mb' => $maxMb]
+            );
         }
 
-        // 6. CHECK: File count limit (max 20 files per submission)
-        $fileCount = $this->countUploadedFiles($request);
-        if ($fileCount > 20) {
-            return response()->json([
-                'error' => 'Too many files. Maximum 20 files per submission.',
-                'file_limit' => 20,
-                'current_files' => $fileCount,
-            ], 422);
+        if ($fileCount > $maxFiles) {
+            $this->logAttempt($researcher->id, 'blocked', 422, $request);
+
+            return $this->deny(
+                $request,
+                "Too many files attached. Maximum {$maxFiles} files per submission.",
+                422,
+                ['file_limit' => $maxFiles, 'current_files' => $fileCount]
+            );
         }
 
-        // All checks passed - increment counters now (before request is processed)
-        // This ensures counters are updated regardless of whether the submission succeeds
-        
-        // Store submission timestamp for accurate reset time calculation
-        $submissionTimes = Cache::get("submission_times:{$researcher->id}", []);
+        if ($totalBytes > $maxTotalBytes) {
+            $maxTotalMb = (int) config('reo.uploads.max_total_size_mb', 150);
+            $currentMb = round($totalBytes / 1048576, 2);
+            $this->logAttempt($researcher->id, 'blocked', 413, $request);
+
+            return $this->deny(
+                $request,
+                "Total upload size ({$currentMb} MB) exceeds the {$maxTotalMb} MB submission limit.",
+                413,
+                ['size_limit_mb' => $maxTotalMb, 'current_size_mb' => $currentMb]
+            );
+        }
+
+        // Reserve quota before execution
+        $submissionTimes = array_values(array_filter(
+            (array) Cache::get($timesKey, []),
+            static fn ($ts) => (now()->timestamp - (int) $ts) < 86400
+        ));
         $submissionTimes[] = now()->timestamp;
-        // Keep only timestamps from last 24 hours
-        $submissionTimes = array_filter($submissionTimes, function($ts) {
-            return time() - $ts < 86400;
-        });
-        Cache::put("submission_times:{$researcher->id}", $submissionTimes, 86400);
-        
-        // Update cooldown (5 seconds)
-        Cache::put($cooldownKey, true, 5);
-        Cache::put("submission_cooldown_time:{$researcher->id}", now()->timestamp, 5);
 
-        // Update hourly counter (resets after 1 hour)
-        $hourlyCount = Cache::get($hourlyKey, 0);
+        Cache::put($timesKey, $submissionTimes, 86400);
+        Cache::put($cooldownKey, true, $cooldownSeconds);
+        Cache::put($cooldownTimeKey, now()->timestamp, $cooldownSeconds);
         Cache::put($hourlyKey, $hourlyCount + 1, 3600);
-
-        // Update daily counter (resets after 24 hours)
-        $dailyCount = Cache::get($dailyKey, 0);
         Cache::put($dailyKey, $dailyCount + 1, 86400);
 
-        // Proceed with request
         $response = $next($request);
 
-        // If submission failed due to validation (422) or client-side form issues,
-        // rollback quota counters so researchers are not locked out for fixing form errors
-        if ($response->getStatusCode() === 422) {
-            $currHourly = Cache::get($hourlyKey, 1);
-            Cache::put($hourlyKey, max(0, $currHourly - 1), 3600);
+        $statusCode = $response->getStatusCode();
+        $isValidationRedirect = $statusCode === 302 && $request->hasSession() && $request->session()->has('errors');
+        $shouldRollback = $statusCode === 422 || $isValidationRedirect;
 
-            $currDaily = Cache::get($dailyKey, 1);
-            Cache::put($dailyKey, max(0, $currDaily - 1), 86400);
+        if ($shouldRollback) {
+            Cache::put($hourlyKey, max(0, (int) Cache::get($hourlyKey, 1) - 1), 3600);
+            Cache::put($dailyKey, max(0, (int) Cache::get($dailyKey, 1) - 1), 86400);
 
-            // Roll back the latest timestamp
-            $submissionTimes = Cache::get("submission_times:{$researcher->id}", []);
-            if (!empty($submissionTimes)) {
-                array_pop($submissionTimes);
-                Cache::put("submission_times:{$researcher->id}", $submissionTimes, 86400);
+            $times = (array) Cache::get($timesKey, []);
+            if (! empty($times)) {
+                array_pop($times);
+                Cache::put($timesKey, $times, 86400);
             }
 
-            // Remove cooldown so they can immediately correct and resubmit
             Cache::forget($cooldownKey);
-            Cache::forget("submission_cooldown_time:{$researcher->id}");
-        }
+            Cache::forget($cooldownTimeKey);
 
-        // Log submission attempt for audit trail with actual status code
-        $this->logSubmissionAttempt($researcher->id, $response->isSuccessful() ? 'completed' : 'failed', $response->getStatusCode());
+            $this->logAttempt($researcher->id, 'failed', $statusCode, $request);
+        } else {
+            $succeeded = $statusCode >= 200 && $statusCode < 400;
+            $this->logAttempt($researcher->id, $succeeded ? 'completed' : 'failed', $statusCode, $request);
+        }
 
         return $response;
     }
 
-    /**
-     * Check if this is a submission request
-     */
-    private function isSubmissionRequest(Request $request): bool
+    private function deny(Request $request, string $message, int $status, array $extra = []): Response
     {
-        return $request->isMethod('post') && (
-            $request->routeIs('submit.title') ||
-            $request->routeIs('submit.revisions')
-        );
+        if ($request->expectsJson()) {
+            return response()->json(array_merge([
+                'message' => $message,
+                'error' => $message,
+            ], $extra), $status);
+        }
+
+        return redirect()->back()->withInput()->with('error', $message);
     }
 
-    /**
-     * Check if researcher submitted the same title recently (within 24 hours)
-     */
     private function isDuplicateSubmission(int $researcherId, Request $request): bool
     {
-        $title = $request->input('Study_Protocol_title');
-        if (!$title) {
+        $title = trim((string) $request->input('study_title', ''));
+        if ($title === '') {
             return false;
         }
 
-        // Check if same title exists from this researcher in last 24 hours
-        $recentSubmission = \App\Models\Research_title::where('researcher_id', $researcherId)
-            ->where('Study_Protocol_title', $title)
-            ->where('created_at', '>=', now()->subDay())
-            ->first();
+        $idempotencyKey = trim((string) ($request->header('Idempotency-Key') ?: $request->input('idempotency_key', '')));
+        if (
+            $idempotencyKey !== ''
+            && Protocol::where('researcher_id', $researcherId)
+                ->where('idempotency_key', $idempotencyKey)
+                ->exists()
+        ) {
+            // Let controller return the idempotent result cleanly rather than flagging duplicate
+            return false;
+        }
 
-        return $recentSubmission !== null;
+        return Protocol::where('researcher_id', $researcherId)
+            ->where('study_title', $title)
+            ->where('created_at', '>=', now()->subDay())
+            ->exists();
     }
 
     /**
-     * Calculate total file size from request
+     * @return array{0:int, 1:int, 2:?string}
      */
-    private function calculateTotalFileSize(Request $request): int
+    private function inspectPayloadFiles(Request $request, int $userId, int $maxFileBytes): array
     {
-        $total = 0;
+        $count = 0;
+        $totalBytes = 0;
+        $oversizedName = null;
 
-        // Sum all file fields in the request (handles nested arrays like files[])
-        $addSize = function ($items) use (&$addSize, &$total) {
+        $walk = static function ($items) use (&$walk, &$count, &$totalBytes, &$oversizedName, $maxFileBytes): void {
             foreach ($items as $item) {
                 if (is_array($item)) {
-                    $addSize($item);
-                } elseif ($item instanceof \Illuminate\Http\UploadedFile && $item->isValid()) {
-                    $total += $item->getSize();
+                    $walk($item);
+                } elseif ($item instanceof UploadedFile && $item->isValid()) {
+                    $size = (int) $item->getSize();
+                    $count++;
+                    $totalBytes += $size;
+                    if ($size > $maxFileBytes && $oversizedName === null) {
+                        $oversizedName = $item->getClientOriginalName();
+                    }
                 }
             }
         };
-        $addSize($request->allFiles());
 
-        return $total;
-    }
+        $walk($request->allFiles());
 
-    /**
-     * Count total files in submission
-     */
-    private function countUploadedFiles(Request $request): int
-    {
-        $count = 0;
+        // Also inspect staged uploads referenced by token in JSON/form payload
+        $stagedTokens = collect($request->input('staged_uploads', []))
+            ->map(static fn ($entry) => is_array($entry) ? ($entry['token'] ?? null) : (is_string($entry) ? $entry : null))
+            ->filter()
+            ->unique()
+            ->values();
 
-        foreach ($request->allFiles() as $fileArray) {
-            if (!is_array($fileArray)) {
+        if ($request->filled('token') && is_string($request->input('token'))) {
+            $stagedTokens->push($request->input('token'));
+            $stagedTokens = $stagedTokens->unique()->values();
+        }
+
+        if ($stagedTokens->isNotEmpty()) {
+            $staged = StagedUpload::where('user_id', $userId)
+                ->whereIn('token', $stagedTokens->all())
+                ->get(['original_filename', 'size_bytes']);
+
+            foreach ($staged as $upload) {
+                $size = (int) $upload->size_bytes;
                 $count++;
-            } else {
-                $count += count($fileArray);
+                $totalBytes += $size;
+                if ($size > $maxFileBytes && $oversizedName === null) {
+                    $oversizedName = $upload->original_filename;
+                }
             }
         }
 
-        return $count;
+        return [$count, $totalBytes, $oversizedName];
     }
 
-    /**
-     * Log submission attempts for audit trail and spam detection
-     */
-    private function logSubmissionAttempt(int $researcherId, string $status, ?int $responseCode): void
+    private function logAttempt(int $researcherId, string $status, int $responseCode, Request $request): void
     {
         try {
-            // Optional: Store submission attempts in a table for analytics
-            // DB::table('submission_attempts')->insert([
-            //     'researcher_id' => $researcherId,
-            //     'status' => $status,
-            //     'response_code' => $responseCode,
-            //     'ip_address' => request()->ip(),
-            //     'user_agent' => request()->userAgent(),
-            //     'created_at' => now(),
-            // ]);
+            SubmissionAttempt::create([
+                'researcher_id' => $researcherId,
+                'status' => $status,
+                'response_code' => $responseCode,
+                'ip_address' => $request->ip(),
+                'user_agent' => substr((string) $request->userAgent(), 0, 500),
+            ]);
 
-            // For now, track in cache for immediate patterns
-            $attemptKey = "submission_attempts:{$researcherId}";
-            $attempts = Cache::get($attemptKey, []);
+            $attemptKey = SubmissionRateLimitService::attemptsKey($researcherId);
+            $attempts = (array) Cache::get($attemptKey, []);
             $attempts[] = [
                 'status' => $status,
+                'response_code' => $responseCode,
                 'timestamp' => now()->timestamp,
             ];
-
-            // Keep only last 100 attempts
-            $attempts = array_slice($attempts, -100);
-            Cache::put($attemptKey, $attempts, 86400); // 24 hours
-        } catch (\Exception $e) {
-            // Silently fail - don't block submission if logging fails
-            \Log::warning('Submission logging failed: ' . $e->getMessage());
+            Cache::put($attemptKey, array_slice($attempts, -100), 86400);
+        } catch (\Throwable $e) {
+            Log::warning('Failed to record submission attempt', ['error' => $e->getMessage()]);
         }
     }
 }

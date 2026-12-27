@@ -4,29 +4,41 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Appointment extends Model
 {
     use HasFactory;
 
-    // ✅ Add 'user_id' and 'appointment_date' here
     protected $fillable = [
-        'research_title_id',
+        'protocol_id',
         'user_id',
-        'appointment_date',
+        'scheduled_by',
         'stage',
-        'status', // If you have a status column
-        'remarks' // If you have remarks
+        'appointment_date',
+        'status',
+        'notes',
     ];
 
-    // Optional: Define relationships if you haven't already
-    public function research()
+    protected function casts(): array
     {
-        return $this->belongsTo(Research_title::class, 'research_title_id');
+        return [
+            'appointment_date' => 'datetime',
+        ];
     }
 
-    public function user()
+    public function protocol(): BelongsTo
+    {
+        return $this->belongsTo(Protocol::class);
+    }
+
+    public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function scheduler(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'scheduled_by');
     }
 }

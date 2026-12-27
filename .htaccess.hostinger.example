@@ -1,0 +1,44 @@
+# ==============================================================================
+# Hostinger Shared Hosting Root `.htaccess` Bridge
+# ==============================================================================
+# Use this file ONLY when deploying the entire Laravel repository inside
+# `public_html/` (where hPanel cannot change the document root to `/public`).
+# Rename this file to `.htaccess` inside `public_html/`.
+#
+# Preferred alternative (if supported): keep Laravel in `~/reo_app/` above
+# `public_html/` and point `public_html/index.php` to `../reo_app/vendor/...`.
+# ==============================================================================
+
+Options -Indexes
+
+<IfModule mod_headers.c>
+    Header always unset X-Powered-By
+    Header always unset Server
+</IfModule>
+
+# Block direct web access to all sensitive Laravel internals
+<FilesMatch "(^\.|artisan$|composer\.(json|lock)$|package(-lock)?\.json$|phpunit\.xml$|\.(env|git|sql|sqlite|db|log|bak|md|yml|yaml|lock)$)">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Enforce HTTPS in production
+    RewriteCond %{HTTPS} !=on
+    RewriteCond %{HTTP:X-Forwarded-Proto} !https
+    RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+    # Deny access to internal application folders
+    RewriteRule ^(app|bootstrap|config|database|resources|routes|storage|tests|vendor|node_modules|\.git)(/|$) - [F,L,NC]
+
+    # Route all requests transparently into /public/
+    RewriteCond %{REQUEST_URI} !^/public/
+    RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>

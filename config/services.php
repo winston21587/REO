@@ -6,12 +6,6 @@ return [
     |--------------------------------------------------------------------------
     | Third Party Services
     |--------------------------------------------------------------------------
-    |
-    | This file is for storing the credentials for third party services such
-    | as Mailgun, Postmark, AWS and more. This file provides the de facto
-    | location for this type of information, allowing packages to have
-    | a conventional file to locate the various service credentials.
-    |
     */
 
     'postmark' => [
@@ -35,11 +29,18 @@ return [
         ],
     ],
 
-    'openrouter' => [ 
-        'api_key' => env('OPENROUTER_API_KEY'), 
-        'model' => env('OPENROUTER_MODEL', 'nex-agi/nex-n2.5-pro:free'),
-        'url' => env('OPENROUTER_BASE_URL', 'https://openrouter.ai/api/v1/chat/completions'),
+    'ai' => [
+        'timeout' => (int) env('AI_HTTP_TIMEOUT', 25),
+        'openrouter' => [
+            'api_key' => env('OPENROUTER_API_KEY'),
+            'model' => env('OPENROUTER_MODEL', 'nex-agi/nex-n2.5-pro:free'),
+            'url' => env('OPENROUTER_BASE_URL', 'https://openrouter.ai/api/v1/chat/completions'),
+        ],
+        'groq' => [
+            'api_key' => env('GROQ_API_KEY'),
+            'model' => env('GROQ_MODEL', 'llama-3.3-70b-versatile'),
+            'url' => env('GROQ_BASE_URL', 'https://api.groq.com/openai/v1/chat/completions'),
+        ],
     ],
-
 
 ];

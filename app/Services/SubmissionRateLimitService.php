@@ -2,130 +2,147 @@
 
 namespace App\Services;
 
-use Illuminate\Support\Facades\Cache;
 use App\Models\Researcher;
+use App\Models\SubmissionAttempt;
+use Illuminate\Support\Facades\Cache;
 
 class SubmissionRateLimitService
 {
-    /**
-     * Get current submission limits and usage for a researcher
-     */
+    public static function cooldownKey(int $researcherId): string
+    {
+        return "submission_cooldown:{$researcherId}";
+    }
+
+    public static function cooldownTimeKey(int $researcherId): string
+    {
+        return "submission_cooldown_time:{$researcherId}";
+    }
+
+    public static function hourlyKey(int $researcherId): string
+    {
+        return "submission_hourly:{$researcherId}";
+    }
+
+    public static function dailyKey(int $researcherId): string
+    {
+        return "submission_daily:{$researcherId}";
+    }
+
+    public static function timesKey(int $researcherId): string
+    {
+        return "submission_times:{$researcherId}";
+    }
+
+    public static function attemptsKey(int $researcherId): string
+    {
+        return "submission_attempts:{$researcherId}";
+    }
+
     public static function getSubmissionStatus(Researcher $researcher): array
     {
         $researcherId = $researcher->id;
+        $hourlyLimit = (int) config('reo.rate_limits.hourly_max', 10);
+        $dailyLimit = (int) config('reo.rate_limits.daily_max', 30);
+        $cooldownSeconds = (int) config('reo.rate_limits.cooldown_seconds', 5);
 
-        // Get actual submission timestamps to calculate reset times
-        $submissionTimes = Cache::get("submission_times:{$researcherId}", []);
+        $submissionTimes = (array) Cache::get(self::timesKey($researcherId), []);
         $now = now()->timestamp;
 
-        // Calculate hourly reset time (oldest submission in last hour)
         $hourlyResetSeconds = 3600;
-        foreach ($submissionTimes as $timestamp) {
-            if ($now - $timestamp < 3600) {
-                $hourlyResetSeconds = min($hourlyResetSeconds, 3600 - ($now - $timestamp));
-            }
-        }
-
-        // Calculate daily reset time (oldest submission in last 24 hours)
         $dailyResetSeconds = 86400;
+
         foreach ($submissionTimes as $timestamp) {
-            if ($now - $timestamp < 86400) {
-                $dailyResetSeconds = min($dailyResetSeconds, 86400 - ($now - $timestamp));
+            $age = $now - (int) $timestamp;
+            if ($age < 3600) {
+                $hourlyResetSeconds = min($hourlyResetSeconds, max(0, 3600 - $age));
+            }
+            if ($age < 86400) {
+                $dailyResetSeconds = min($dailyResetSeconds, max(0, 86400 - $age));
             }
         }
 
-        // Cooldown reset time (5 seconds)
-        $cooldownResetSeconds = 5;
-        $cooldownTimestamp = Cache::get("submission_cooldown_time:{$researcherId}");
-        if ($cooldownTimestamp) {
-            $cooldownResetSeconds = max(0, 5 - ($now - $cooldownTimestamp));
+        $cooldownResetSeconds = 0;
+        $cooldownTimestamp = Cache::get(self::cooldownTimeKey($researcherId));
+        if ($cooldownTimestamp !== null) {
+            $cooldownResetSeconds = max(0, $cooldownSeconds - ($now - (int) $cooldownTimestamp));
         }
+
+        $hourlyCurrent = (int) Cache::get(self::hourlyKey($researcherId), 0);
+        $dailyCurrent = (int) Cache::get(self::dailyKey($researcherId), 0);
 
         return [
             'hourly' => [
-                'limit' => 3,
-                'current' => Cache::get("submission_hourly:{$researcherId}", 0),
-                'remaining' => max(0, 3 - Cache::get("submission_hourly:{$researcherId}", 0)),
+                'limit' => $hourlyLimit,
+                'current' => $hourlyCurrent,
+                'remaining' => max(0, $hourlyLimit - $hourlyCurrent),
                 'resets_in_seconds' => $hourlyResetSeconds,
             ],
             'daily' => [
-                'limit' => 10,
-                'current' => Cache::get("submission_daily:{$researcherId}", 0),
-                'remaining' => max(0, 10 - Cache::get("submission_daily:{$researcherId}", 0)),
+                'limit' => $dailyLimit,
+                'current' => $dailyCurrent,
+                'remaining' => max(0, $dailyLimit - $dailyCurrent),
                 'resets_in_seconds' => $dailyResetSeconds,
             ],
             'files' => [
-                'max_per_submission' => 20,
-                'max_size_mb' => 150,
+                'max_per_submission' => (int) config('reo.uploads.max_files_per_submission', 20),
+                'max_file_size_mb' => (int) config('reo.uploads.max_file_size_mb', 25),
+                'max_size_mb' => (int) config('reo.uploads.max_total_size_mb', 150),
             ],
-            'is_in_cooldown' => Cache::has("submission_cooldown:{$researcherId}"),
+            'is_in_cooldown' => Cache::has(self::cooldownKey($researcherId)),
             'cooldown_resets_in_seconds' => $cooldownResetSeconds,
         ];
     }
 
-    /**
-     * Get all submission attempts in the last 24 hours
-     */
     public static function getRecentAttempts(Researcher $researcher): array
     {
-        $attemptKey = "submission_attempts:{$researcher->id}";
-        return Cache::get($attemptKey, []);
+        $cached = Cache::get(self::attemptsKey($researcher->id));
+        if (is_array($cached) && ! empty($cached)) {
+            return $cached;
+        }
+
+        return SubmissionAttempt::where('researcher_id', $researcher->id)
+            ->where('created_at', '>=', now()->subDay())
+            ->orderBy('created_at')
+            ->limit(100)
+            ->get(['status', 'response_code', 'created_at'])
+            ->map(static fn (SubmissionAttempt $a): array => [
+                'status' => $a->status,
+                'response_code' => $a->response_code,
+                'timestamp' => $a->created_at?->timestamp ?? now()->timestamp,
+            ])
+            ->all();
     }
 
-    /**
-     * Check if researcher can submit now
-     */
     public static function canSubmit(Researcher $researcher): array
     {
         $status = self::getSubmissionStatus($researcher);
-
-        $canSubmit = true;
         $reasons = [];
 
         if ($status['is_in_cooldown']) {
-            $canSubmit = false;
             $reasons[] = 'Please wait a few seconds before submitting again.';
         }
-
         if ($status['hourly']['current'] >= $status['hourly']['limit']) {
-            $canSubmit = false;
-            $reasons[] = 'Hourly submission limit reached. Please try again in 1 hour.';
+            $reasons[] = "Hourly submission limit reached ({$status['hourly']['limit']} per hour).";
         }
-
         if ($status['daily']['current'] >= $status['daily']['limit']) {
-            $canSubmit = false;
-            $reasons[] = 'Daily submission limit reached (10 per day). Please try again tomorrow.';
+            $reasons[] = "Daily submission limit reached ({$status['daily']['limit']} per 24 hours).";
         }
 
         return [
-            'can_submit' => $canSubmit,
+            'can_submit' => empty($reasons),
             'status' => $status,
             'reasons' => $reasons,
         ];
     }
 
-    /**
-     * Reset limits for a researcher (admin only)
-     */
     public static function resetLimits(Researcher $researcher): void
     {
-        $researcherId = $researcher->id;
-        Cache::forget("submission_hourly:{$researcherId}");
-        Cache::forget("submission_daily:{$researcherId}");
-        Cache::forget("submission_cooldown:{$researcherId}");
-        Cache::forget("submission_cooldown_time:{$researcherId}");
-        Cache::forget("submission_times:{$researcherId}");
-        Cache::forget("submission_attempts:{$researcherId}");
-    }
-
-    /**
-     * Clean up old cache entries (run via scheduler)
-     */
-    public static function cleanupOldEntries(): int
-    {
-        $count = 0;
-        // Cache driver handles automatic expiration
-        // This is just a placeholder for custom logic if needed
-        return $count;
+        $id = $researcher->id;
+        Cache::forget(self::hourlyKey($id));
+        Cache::forget(self::dailyKey($id));
+        Cache::forget(self::cooldownKey($id));
+        Cache::forget(self::cooldownTimeKey($id));
+        Cache::forget(self::timesKey($id));
+        Cache::forget(self::attemptsKey($id));
     }
 }
